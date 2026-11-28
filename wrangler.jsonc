@@ -8,7 +8,7 @@
  */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "mute-cell-522f",
+	"name": "aov-wiki",
 	"main": ".open-next/worker.js",
 	"compatibility_date": "2026-11-27",
 	"compatibility_flags": [
@@ -28,7 +28,7 @@
 			// Self-reference service binding, the service name must match the worker name
 			// see https://opennext.js.org/cloudflare/caching
 			"binding": "WORKER_SELF_REFERENCE",
-			"service": "mute-cell-522f"
+			"service": "aov-wiki"
 		}
 	],
 	"observability": {
