@@ -1,5 +1,5 @@
 {
-	"name": "mute-cell-522f",
+	"name": "aov-wiki",
 	"version": "0.1.0",
 	"private": true,
 	"scripts": {
@@ -14,6 +14,8 @@
 	},
 	"dependencies": {
 		"@opennextjs/cloudflare": "^1.20.3",
+		"@supabase/ssr": "^0.12.7",
+		"@supabase/supabase-js": "^2.119.2",
 		"next": "16.4.5",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1"
