@@ -52,7 +52,8 @@ next-env.d.ts
 
 # assets
 assets/
-images/
+public/images/*
+!public/images/aovwiki-logo.gif
 
 # data
 *.mjs

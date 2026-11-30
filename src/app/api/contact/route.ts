@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { getSupabaseClient } from "@/lib/supabase";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -28,20 +27,17 @@ export async function POST(request: Request) {
 			);
 		}
 
-		const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-		const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-
+		const supabase = getSupabaseClient();
 		let persisted = false;
-		if (supabaseUrl && supabaseKey) {
+
+		if (supabase) {
 			try {
-				const cookieStore = await cookies();
-				const supabase = createClient(cookieStore);
 				const { error } = await supabase
 					.from("contacts")
 					.insert([{ name, email, message }]);
 				if (!error) persisted = true;
 			} catch {
-				// Contacts table not yet provisioned in Supabase
+				// Contacts table unavailable
 			}
 		}
 
@@ -59,7 +55,7 @@ export async function POST(request: Request) {
 				ok: false,
 				persisted: false,
 				error:
-					"Hệ thống nhận tin nhắn chưa sẵn sàng (chưa tạo bảng contacts trên Supabase). Vui lòng nhắn trực tiếp qua Fanpage hoặc YouTube @namlavofficial.",
+					"Hệ thống nhận tin nhắn chưa sẵn sàng. Vui lòng nhắn trực tiếp qua Fanpage hoặc YouTube @namlavofficial.",
 			},
 			{ status: 503 }
 		);

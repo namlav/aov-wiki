@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
+import { buildR2Url } from "@/lib/aov-taxonomy";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -11,9 +12,10 @@ const beVietnamPro = Be_Vietnam_Pro({
 
 export const metadata: Metadata = {
 	title: "AOV WIKI",
-	description:
-		"•Enjoy your life•",
+	description: "•Enjoy your life•",
 };
+
+const FAVICON_URL = buildR2Url("logo/aovwiki-logo.gif");
 
 export default function RootLayout({
 	children,
@@ -23,7 +25,7 @@ export default function RootLayout({
 	return (
 		<html lang="vi" suppressHydrationWarning>
 			<head>
-				<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+				<link rel="icon" href={FAVICON_URL} type="image/gif" />
 				<script
 					dangerouslySetInnerHTML={{
 						__html: `(function(){try{var t=localStorage.getItem('namlav-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}})();`,
