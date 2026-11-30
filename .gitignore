@@ -54,6 +54,7 @@ next-env.d.ts
 assets/
 public/images/*
 !public/images/aovwiki-logo.gif
+*.mp4
 
 # data
 *.mjs
@@ -65,3 +66,4 @@ DESIGN.md
 PRODUCT.md
 
 .codegraph/
+agent/
