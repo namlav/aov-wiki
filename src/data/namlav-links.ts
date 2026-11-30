@@ -20,15 +20,20 @@ export interface CreatorLink {
 	group: "primary" | "music" | "support";
 }
 
+const CDN_BASE = (
+	process.env.NEXT_PUBLIC_CDN_URL || "https://cdn.namlav.me"
+).replace(/\/+$/, "");
+
 export const NAMLAV_PROFILE = {
 	name: "AOV WIKI",
 	displayName: "Nam Lav",
 	//tagline: "Enjoy your life•",
 	//subtitle: "Contributed by Nam Lav",
-	avatar: "/images/aovwiki-logo.gif",
+	avatar: `${CDN_BASE}/logo/aovwiki-logo.gif`,
 	youtubeHandle: "@namlavofficial",
 	youtubeUrl: "https://www.youtube.com/@namlavofficial",
-	donateQr: "/images/namlav-donate-qr.jpg",
+	donateQr:
+		"https://bio.linkcdn.cc/upload/7091919ptng3m/2026111306/179455006703094332.jpg",
 	donateHeading: "DONATION HERE ^^",
 	donateAccountName: "LA VAN NAM",
 	donateAccountNumber: "999917860000",

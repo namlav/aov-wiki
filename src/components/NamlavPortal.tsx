@@ -32,6 +32,10 @@ export interface AovEntry {
 	category: AovCategory;
 	sub: string;
 	image: string;
+	/** Canonical R2/Supabase group key (hero role, item category, arcana color, enchantment faction) */
+	group?: string;
+	/** Arcana tier (1 | 2 | 3) */
+	tier?: number;
 }
 
 export type AovCatalog = Record<AovCategory, AovEntry[]>;
@@ -41,18 +45,54 @@ const CATEGORY_META: { id: AovCategory; label: string; shortLabel: string }[] = 
 	{ id: "items", label: "Trang bị", shortLabel: "Trang bị" },
 	{ id: "arcana", label: "Bảng ngọc", shortLabel: "Bảng ngọc" },
 	{ id: "enchantment", label: "Phù hiệu", shortLabel: "Phù hiệu" },
-	{ id: "spells", label: "Phụ trợ", shortLabel: "Phụ trợ" },
+	{ id: "spells", label: "Phép bổ trợ", shortLabel: "Phép bổ trợ" },
 ];
 
-const HERO_ROLES = [
-	"Tất cả",
-	"Đấu sĩ",
-	"Đỡ đòn",
-	"Pháp sư",
-	"Sát thủ",
-	"Trợ thủ",
-	"Xạ thủ",
-] as const;
+interface FilterOption {
+	value: string;
+	label: string;
+}
+
+const CATEGORY_FILTERS: Partial<Record<AovCategory, FilterOption[]>> = {
+	heroes: [
+		{ value: "all", label: "Tất cả" },
+		{ value: "warrior", label: "Đấu sĩ" },
+		{ value: "tanker", label: "Đỡ đòn" },
+		{ value: "mage", label: "Pháp sư" },
+		{ value: "assassin", label: "Sát thủ" },
+		{ value: "support", label: "Trợ thủ" },
+		{ value: "adc", label: "Xạ thủ" },
+	],
+	items: [
+		{ value: "all", label: "Tất cả" },
+		{ value: "ad", label: "Công vật lý" },
+		{ value: "ap", label: "Công phép" },
+		{ value: "defense", label: "Phòng thủ" },
+		{ value: "speed", label: "Tốc chạy" },
+		{ value: "jungle", label: "Đi rừng" },
+		{ value: "support", label: "Trợ thủ" },
+	],
+	arcana: [
+		{ value: "all", label: "Tất cả" },
+		{ value: "red", label: "Ngọc Đỏ" },
+		{ value: "purple", label: "Ngọc Tím" },
+		{ value: "green", label: "Ngọc Xanh" },
+	],
+	enchantment: [
+		{ value: "all", label: "Tất cả" },
+		{ value: "rung-nguyen-sinh", label: "Rừng nguyên sinh" },
+		{ value: "thanh-khoi-nguyen", label: "Thành khởi nguyên" },
+		{ value: "thap-quang-minh", label: "Tháp quang minh" },
+		{ value: "vuc-hon-mang", label: "Vực hỗn mang" },
+	],
+};
+
+const ARCANA_TIERS: { value: number | "all"; label: string }[] = [
+	{ value: "all", label: "Mọi cấp" },
+	{ value: 1, label: "Cấp I" },
+	{ value: 2, label: "Cấp II" },
+	{ value: 3, label: "Cấp III" },
+];
 
 function normalizeVietnamese(str: string): string {
 	return str
@@ -64,13 +104,27 @@ function normalizeVietnamese(str: string): string {
 		.trim();
 }
 
-export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
+export interface BrandMedia {
+	logoUrl: string;
+	donateQrUrl: string;
+}
+
+export function NamlavPortal({
+	catalog,
+	brandMedia,
+}: {
+	catalog: AovCatalog;
+	brandMedia?: BrandMedia;
+}) {
+	const logoUrl = brandMedia?.logoUrl || NAMLAV_PROFILE.avatar;
+	const donateQrUrl = brandMedia?.donateQrUrl || NAMLAV_PROFILE.donateQr;
 	const [activeNav, setActiveNav] = useState<"home" | AovCategory>("home");
 	const [activeTab, setActiveTab] = useState<AovCategory>("heroes");
 	const [searchScope, setSearchScope] = useState<"all" | AovCategory>("all");
 	const [query, setQuery] = useState("");
 	const [searchOpen, setSearchOpen] = useState(false);
-	const [heroRole, setHeroRole] = useState<string>("Tất cả");
+	const [subFilter, setSubFilter] = useState<string>("all");
+	const [arcanaTier, setArcanaTier] = useState<number | "all">("all");
 	const [expanded, setExpanded] = useState(false);
 	const [selectedEntry, setSelectedEntry] = useState<AovEntry | null>(null);
 	const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -161,21 +215,48 @@ export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
 				: catalog[activeTab];
 
 		return pool.filter((item) => {
-			if (
-				!isSearching &&
-				activeTab === "heroes" &&
-				heroRole !== "Tất cả" &&
-				!item.sub.includes(heroRole)
-			) {
-				return false;
+			if (!isSearching) {
+				if (subFilter !== "all") {
+					const itemGroup = (item.group ?? "").toLowerCase();
+					if (itemGroup) {
+						if (itemGroup !== subFilter) return false;
+					} else {
+						const filterLabel =
+							CATEGORY_FILTERS[activeTab]?.find((f) => f.value === subFilter)
+								?.label ?? "";
+						if (
+							filterLabel &&
+							!normalizeVietnamese(item.sub).includes(
+								normalizeVietnamese(filterLabel)
+							)
+						) {
+							return false;
+						}
+					}
+				}
+				if (
+					activeTab === "arcana" &&
+					arcanaTier !== "all" &&
+					item.tier !== arcanaTier
+				) {
+					return false;
+				}
+				return true;
 			}
-			if (!isSearching) return true;
 			return (
 				normalizeVietnamese(item.name).includes(normalizedQuery) ||
 				normalizeVietnamese(item.sub).includes(normalizedQuery)
 			);
 		});
-	}, [activeTab, allEntries, catalog, heroRole, normalizedQuery, searchScope]);
+	}, [
+		activeTab,
+		allEntries,
+		arcanaTier,
+		catalog,
+		normalizedQuery,
+		searchScope,
+		subFilter,
+	]);
 
 	const visibleEntries = useMemo(() => {
 		if (normalizedQuery || expanded) return filteredEntries;
@@ -196,7 +277,8 @@ export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
 	function selectCategory(cat: AovCategory, scrollToLookup = false) {
 		setActiveNav(cat);
 		setActiveTab(cat);
-		setHeroRole("Tất cả");
+		setSubFilter("all");
+		setArcanaTier("all");
 		setExpanded(false);
 		setSelectedEntry(null);
 		if (scrollToLookup && lookupRef.current) {
@@ -285,7 +367,7 @@ export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
 		items: "Trang bị",
 		arcana: "Bảng ngọc",
 		enchantment: "Phù hiệu",
-		spells: "Phụ trợ",
+		spells: "Phép bổ trợ",
 	};
 
 	return (
@@ -435,7 +517,7 @@ export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
 										/>
 									</svg>
 									<img
-										src={NAMLAV_PROFILE.avatar}
+										src={logoUrl}
 										alt="Logo AOV WIKI"
 										width={50}
 										height={50}
@@ -477,7 +559,7 @@ export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
 											<option value="enchantment">
 												Phù hiệu ({catalog.enchantment.length})
 											</option>
-											<option value="spells">Phụ trợ ({catalog.spells.length})</option>
+											<option value="spells">Phép bổ trợ ({catalog.spells.length})</option>
 										</select>
 										<ChevronDownIcon className="w-4 h-4 text-[#2c4a38] pointer-events-none absolute right-1.5 sm:right-2" />
 									</div>
@@ -490,7 +572,7 @@ export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
 									{/* Search Input */}
 									<div className="flex-1 flex items-center min-w-0 px-1.5 sm:px-2">
 										<label htmlFor="aov-search-input" className="sr-only">
-											Tìm tướng, trang bị, bảng ngọc, phù hiệu, phụ trợ
+											Tìm tướng, trang bị, bảng ngọc, phù hiệu, phép bổ trợ
 										</label>
 										<input
 											id="aov-search-input"
@@ -649,7 +731,7 @@ export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
 											setSearchScope(cat.id);
 											selectCategory(cat.id, false);
 										}}
-										className={`px-3 py-3 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 border-b-2 transition-colors shrink-0 cursor-pointer ${isActive
+										className={`px-3 py-3 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 border-b-2 transition-colors shrink-0 cursor-pointer focus-visible:outline-offset-[-2px] ${isActive
 											? "border-[var(--brand-500)] text-[var(--brand-ink)] bg-[var(--surface-card)]"
 											: "border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
 											}`}
@@ -668,17 +750,17 @@ export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
 							})}
 						</div>
 
-						{/* Role Filter Strip (Heroes only, real Garena roles) */}
-						{activeTab === "heroes" && !normalizedQuery && (
+						{/* Dynamic Sub-Category Filter Strip (Heroes role, Items type, Arcana color + tier, Enchantments faction) */}
+						{!normalizedQuery && CATEGORY_FILTERS[activeTab] && (
 							<div className="px-5 py-2.5 border-b border-[var(--border-default)] flex flex-wrap items-center gap-1.5">
-								{HERO_ROLES.map((role) => {
-									const selected = heroRole === role;
+								{CATEGORY_FILTERS[activeTab]!.map((opt) => {
+									const selected = subFilter === opt.value;
 									return (
 										<button
-											key={role}
+											key={opt.value}
 											type="button"
 											onClick={() => {
-												setHeroRole(role);
+												setSubFilter(opt.value);
 												setExpanded(false);
 											}}
 											className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${selected
@@ -686,10 +768,38 @@ export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
 												: "bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
 												}`}
 										>
-											{role}
+											{opt.label}
 										</button>
 									);
 								})}
+
+								{activeTab === "arcana" && (
+									<>
+										<span
+											aria-hidden="true"
+											className="w-px h-4 bg-[var(--border-strong)] mx-1"
+										/>
+										{ARCANA_TIERS.map((tierOpt) => {
+											const selected = arcanaTier === tierOpt.value;
+											return (
+												<button
+													key={String(tierOpt.value)}
+													type="button"
+													onClick={() => {
+														setArcanaTier(tierOpt.value);
+														setExpanded(false);
+													}}
+													className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer tabular-nums ${selected
+														? "bg-[var(--brand-600)] text-white"
+														: "bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
+														}`}
+												>
+													{tierOpt.label}
+												</button>
+											);
+										})}
+									</>
+								)}
 							</div>
 						)}
 
@@ -803,7 +913,8 @@ export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
 										onClick={() => {
 											setQuery("");
 											setSearchScope("all");
-											setHeroRole("Tất cả");
+											setSubFilter("all");
+											setArcanaTier("all");
 										}}
 										className="mt-4 h-9 px-4 rounded-lg bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white text-xs font-semibold transition-colors cursor-pointer"
 									>
@@ -886,7 +997,7 @@ export function NamlavPortal({ catalog }: { catalog: AovCatalog }) {
 
 							<div className="mx-auto w-36 aspect-square rounded-xl overflow-hidden border border-[var(--border-default)] bg-white">
 								<img
-									src={NAMLAV_PROFILE.donateQr}
+									src={donateQrUrl}
 									alt="Mã VietQR ủng hộ Nam Lav - LA VAN NAM 999917860000"
 									width={144}
 									height={144}
