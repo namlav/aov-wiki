@@ -1,17 +1,6 @@
-import { createClient } from '@/utils/supabase/server'
-import { cookies } from 'next/headers'
+import aovCatalog from "@/data/aov-catalog.json";
+import { NamlavPortal, type AovCatalog } from "@/components/NamlavPortal";
 
-export default async function Page() {
-	const cookieStore = await cookies()
-	const supabase = createClient(cookieStore)
-
-	const { data: todos } = await supabase.from('todos').select()
-
-	return (
-		<ul>
-			{todos?.map((todo) => (
-				<li key={todo.id}>{todo.name}</li>
-			))}
-		</ul>
-	)
+export default function HomePage() {
+	return <NamlavPortal catalog={aovCatalog as AovCatalog} />;
 }

@@ -1,26 +1,412 @@
 @import "tailwindcss";
 
 :root {
-	--background: #ffffff;
-	--foreground: #171717;
+	color-scheme: light;
+	--brand-950: #0e2318;
+	--brand-900: #143222;
+	--brand-800: #124d2c;
+	--brand-700: #0f6b35;
+	--brand-600: #148040;
+	--brand-500: #16944b;
+	--brand-400: #34b368;
+	--brand-200: #c2e8d1;
+	--brand-100: #e6f6ec;
+	--brand-ink: #0f6b35;
+
+	--surface-ground: #eef2f0;
+	--surface-card: #ffffff;
+	--surface-subtle: #f5f8f6;
+	--surface-hover: #ebf2ee;
+
+	--border-default: #d7e0db;
+	--border-strong: #bfcbc4;
+
+	--ink-primary: #182620;
+	--ink-secondary: #4d6056;
+	--ink-muted: #5d7066;
+	--ink-on-brand: #ffffff;
+	--ink-on-brand-muted: #eefcf3;
+	--error-ink: #b91c1c;
+
+	--shadow-card: 0 1px 2px rgba(14, 35, 24, 0.04);
+	--shadow-search: 0 8px 24px rgba(10, 40, 22, 0.18);
+	--shadow-popover: 0 12px 32px rgba(14, 35, 24, 0.16);
+}
+
+html[data-theme="dark"] {
+	color-scheme: dark;
+	--brand-950: #0a140f;
+	--brand-900: #112319;
+	--brand-800: #124628;
+	--brand-700: #0f6130;
+	--brand-600: #13763b;
+	--brand-500: #1c9a50;
+	--brand-400: #4ade80;
+	--brand-200: #214e34;
+	--brand-100: #152e20;
+	--brand-ink: #6ee7b7;
+
+	--surface-ground: #131816;
+	--surface-card: #1b221f;
+	--surface-subtle: #222b27;
+	--surface-hover: #28332e;
+
+	--border-default: #2d3933;
+	--border-strong: #3d4d45;
+
+	--ink-primary: #f1f6f3;
+	--ink-secondary: #b0c2b8;
+	--ink-muted: #8ea398;
+	--ink-on-brand: #ffffff;
+	--ink-on-brand-muted: #eefcf3;
+	--error-ink: #fca5a5;
+
+	--shadow-card: 0 1px 3px rgba(0, 0, 0, 0.28);
+	--shadow-search: 0 8px 24px rgba(0, 0, 0, 0.36);
+	--shadow-popover: 0 16px 36px rgba(0, 0, 0, 0.45);
 }
 
 @theme inline {
-	--color-background: var(--background);
-	--color-foreground: var(--foreground);
-	--font-sans: var(--font-geist-sans);
-	--font-mono: var(--font-geist-mono);
+	--font-sans: var(--font-sans-ui), "Be Vietnam Pro", system-ui, sans-serif;
+	--font-display: var(--font-sans-ui), "Be Vietnam Pro", system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		--background: #0a0a0a;
-		--foreground: #ededed;
-	}
+* {
+	box-sizing: border-box;
+}
+
+html {
+	scroll-behavior: smooth;
+	background-color: var(--surface-ground);
+	overflow-x: clip;
 }
 
 body {
-	background: var(--background);
-	color: var(--foreground);
-	font-family: Arial, Helvetica, sans-serif;
+	margin: 0;
+	background-color: var(--surface-ground);
+	color: var(--ink-primary);
+	font-family: var(--font-sans-ui), "Be Vietnam Pro", system-ui, sans-serif;
+	line-height: 1.5;
+	caret-color: var(--brand-600);
+	text-rendering: optimizeLegibility;
+	overflow-x: clip;
+}
+
+::selection {
+	background-color: var(--brand-600);
+	color: #ffffff;
+}
+
+:focus-visible {
+	outline: 2px solid var(--brand-500);
+	outline-offset: 2px;
+}
+
+a {
+	text-underline-offset: 4px;
+}
+
+.tabular-nums {
+	font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+
+::-webkit-scrollbar-track {
+	background: var(--surface-ground);
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--border-strong);
+	border: 2px solid var(--surface-ground);
+	border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background: var(--brand-600);
+}
+
+@keyframes panelReveal {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.animate-panel-reveal {
+	animation: panelReveal 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ============================================================================
+   Emerald Liquid Glass Header & Hero System
+   ============================================================================ */
+
+.liquid-emerald-stage {
+	position: relative;
+	overflow: visible;
+	background:
+		radial-gradient(
+			920px 420px at var(--mx, 50%) var(--my, 18%),
+			rgba(134, 239, 172, 0.34) 0%,
+			rgba(34, 197, 94, 0.16) 36%,
+			transparent 70%
+		),
+		radial-gradient(
+			680px 340px at 14% 88%,
+			rgba(52, 211, 153, 0.32) 0%,
+			transparent 65%
+		),
+		radial-gradient(
+			760px 380px at 86% 16%,
+			rgba(16, 185, 129, 0.36) 0%,
+			transparent 66%
+		),
+		linear-gradient(135deg, #0b5d2e 0%, #148040 46%, #19944c 76%, #0d6934 100%);
+}
+
+html[data-theme="dark"] .liquid-emerald-stage {
+	background:
+		radial-gradient(
+			920px 420px at var(--mx, 50%) var(--my, 18%),
+			rgba(74, 222, 128, 0.24) 0%,
+			rgba(22, 163, 74, 0.14) 38%,
+			transparent 70%
+		),
+		radial-gradient(
+			680px 340px at 14% 88%,
+			rgba(16, 185, 129, 0.24) 0%,
+			transparent 65%
+		),
+		radial-gradient(
+			760px 380px at 86% 16%,
+			rgba(52, 211, 153, 0.22) 0%,
+			transparent 66%
+		),
+		linear-gradient(135deg, #07381c 0%, #0f5f30 48%, #14763c 78%, #0a4623 100%);
+}
+
+.liquid-emerald-orbs {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.liquid-emerald-orb {
+	position: absolute;
+	border-radius: 9999px;
+	filter: blur(42px);
+	will-change: transform;
+	opacity: 0.55;
+}
+
+.liquid-emerald-orb-a {
+	width: 440px;
+	height: 220px;
+	top: -70px;
+	left: 12%;
+	background: radial-gradient(circle, rgba(167, 243, 208, 0.52) 0%, rgba(34, 197, 94, 0.14) 55%, transparent 75%);
+	animation: liquidDriftA 14s ease-in-out infinite alternate;
+}
+
+.liquid-emerald-orb-b {
+	width: 520px;
+	height: 250px;
+	bottom: -110px;
+	right: 10%;
+	background: radial-gradient(circle, rgba(110, 231, 183, 0.48) 0%, rgba(16, 185, 129, 0.16) 58%, transparent 76%);
+	animation: liquidDriftB 17s ease-in-out infinite alternate;
+}
+
+.liquid-emerald-caustic {
+	position: absolute;
+	inset: 0;
+	background:
+		linear-gradient(
+			112deg,
+			transparent 18%,
+			rgba(255, 255, 255, 0.11) 36%,
+			rgba(220, 252, 231, 0.05) 45%,
+			transparent 62%
+		),
+		linear-gradient(
+			180deg,
+			rgba(255, 255, 255, 0.1) 0%,
+			transparent 24%,
+			transparent 82%,
+			rgba(5, 36, 18, 0.2) 100%
+		);
+}
+
+.liquid-glass-nav {
+	background: linear-gradient(
+		180deg,
+		rgba(255, 255, 255, 0.15) 0%,
+		rgba(255, 255, 255, 0.06) 100%
+	);
+	-webkit-backdrop-filter: blur(20px) saturate(180%);
+	backdrop-filter: blur(20px) saturate(180%);
+	border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.28),
+		0 4px 16px rgba(6, 36, 18, 0.12);
+}
+
+.liquid-glass-tab-active {
+	background: linear-gradient(
+		160deg,
+		rgba(255, 255, 255, 0.34) 0%,
+		rgba(255, 255, 255, 0.14) 55%,
+		rgba(220, 252, 231, 0.2) 100%
+	);
+	border: 1px solid rgba(255, 255, 255, 0.48);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.72),
+		inset 0 -1px 1px rgba(6, 40, 20, 0.16),
+		0 4px 12px rgba(6, 38, 19, 0.18);
+	-webkit-backdrop-filter: blur(14px) saturate(180%);
+	backdrop-filter: blur(14px) saturate(180%);
+}
+
+.liquid-glass-search {
+	position: relative;
+	background: linear-gradient(
+		165deg,
+		rgba(255, 255, 255, 0.86) 0%,
+		rgba(242, 253, 246, 0.72) 56%,
+		rgba(232, 250, 239, 0.8) 100%
+	);
+	-webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.04);
+	backdrop-filter: blur(24px) saturate(195%) brightness(1.04);
+	border: 1px solid rgba(255, 255, 255, 0.76);
+	box-shadow:
+		inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+		inset 0 -1.5px 2px rgba(10, 56, 28, 0.12),
+		0 14px 34px rgba(6, 38, 19, 0.24),
+		0 2px 6px rgba(6, 38, 19, 0.12);
+	transition: box-shadow 200ms ease, background 200ms ease, border-color 200ms ease;
+}
+
+.liquid-glass-search:focus-within {
+	background: linear-gradient(
+		165deg,
+		rgba(255, 255, 255, 0.94) 0%,
+		rgba(245, 253, 248, 0.86) 60%,
+		rgba(236, 252, 242, 0.92) 100%
+	);
+	border-color: rgba(255, 255, 255, 0.95);
+	box-shadow:
+		inset 0 1.5px 0 rgba(255, 255, 255, 1),
+		inset 0 -1px 2px rgba(10, 56, 28, 0.1),
+		0 16px 38px rgba(6, 38, 19, 0.3),
+		0 0 0 3px rgba(167, 243, 208, 0.36);
+}
+
+.liquid-glass-cta {
+	background: linear-gradient(
+		165deg,
+		#1ca353 0%,
+		#148040 54%,
+		#0f6934 100%
+	);
+	border: 1px solid rgba(167, 243, 208, 0.45);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.48),
+		inset 0 -1px 1px rgba(6, 36, 18, 0.3),
+		0 4px 12px rgba(10, 58, 30, 0.28);
+	transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms ease, box-shadow 160ms ease;
+}
+
+.liquid-glass-cta:hover {
+	filter: brightness(1.06);
+	transform: translateY(-0.5px);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.58),
+		inset 0 -1px 1px rgba(6, 36, 18, 0.3),
+		0 6px 16px rgba(10, 58, 30, 0.36);
+}
+
+.liquid-glass-pill {
+	position: relative;
+	background: linear-gradient(
+		155deg,
+		rgba(255, 255, 255, 0.28) 0%,
+		rgba(255, 255, 255, 0.12) 52%,
+		rgba(220, 252, 231, 0.18) 100%
+	);
+	-webkit-backdrop-filter: blur(18px) saturate(185%);
+	backdrop-filter: blur(18px) saturate(185%);
+	border: 1px solid rgba(255, 255, 255, 0.42);
+	color: #ffffff;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.68),
+		inset 0 -1px 1px rgba(6, 38, 19, 0.18),
+		0 4px 12px rgba(6, 38, 19, 0.16);
+	transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.liquid-glass-pill:hover {
+	transform: translateY(-1.5px);
+	background: linear-gradient(
+		155deg,
+		rgba(255, 255, 255, 0.4) 0%,
+		rgba(255, 255, 255, 0.2) 52%,
+		rgba(220, 252, 231, 0.28) 100%
+	);
+	border-color: rgba(255, 255, 255, 0.68);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.88),
+		inset 0 -1px 1px rgba(6, 38, 19, 0.16),
+		0 8px 18px rgba(6, 38, 19, 0.24);
+}
+
+.liquid-glass-crest {
+	background: linear-gradient(
+		145deg,
+		rgba(255, 255, 255, 0.26) 0%,
+		rgba(255, 255, 255, 0.08) 60%,
+		rgba(167, 243, 208, 0.18) 100%
+	);
+	-webkit-backdrop-filter: blur(14px) saturate(175%);
+	backdrop-filter: blur(14px) saturate(175%);
+	border: 1px solid rgba(255, 255, 255, 0.42);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.7),
+		0 10px 26px rgba(6, 38, 19, 0.26);
+}
+
+@keyframes liquidDriftA {
+	0% {
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+	100% {
+		transform: translate3d(54px, 18px, 0) scale(1.08);
+	}
+}
+
+@keyframes liquidDriftB {
+	0% {
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+	100% {
+		transform: translate3d(-48px, -22px, 0) scale(1.1);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+	.animate-panel-reveal,
+	.liquid-emerald-orb-a,
+	.liquid-emerald-orb-b {
+		animation: none;
+	}
 }
