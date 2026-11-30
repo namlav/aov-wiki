@@ -1,6 +1,9 @@
-import aovCatalog from "@/data/aov-catalog.json";
-import { NamlavPortal, type AovCatalog } from "@/components/NamlavPortal";
+import { NamlavPortal } from "@/components/NamlavPortal";
+import { loadAovPortalData } from "@/lib/aov-data";
 
-export default function HomePage() {
-	return <NamlavPortal catalog={aovCatalog as AovCatalog} />;
+export const revalidate = 300;
+
+export default async function HomePage() {
+	const { catalog, brandMedia } = await loadAovPortalData();
+	return <NamlavPortal catalog={catalog} brandMedia={brandMedia} />;
 }
