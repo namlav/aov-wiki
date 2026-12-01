@@ -1,4 +1,4 @@
-import { COUNTER_HERO_FALLBACK, COUNTER_SEED } from "@/data/counter-seed";
+import { unstable_cache } from "next/cache";
 import {
 	type AovLane,
 	buildR2Url,
@@ -58,67 +58,7 @@ function clampPriority(priority: number): 1 | 2 | 3 {
 	return 1;
 }
 
-export async function loadHeroCounters(): Promise<CounterCatalog> {
-	const heroMap = new Map<string, CounterHeroInfo>();
-	for (const h of COUNTER_HERO_FALLBACK) {
-		heroMap.set(h.slug, toCounterHero(h.slug, h.name, h.role, h.iconPath));
-	}
-
-	let siteLogoUrl: string | null = null;
-	let rawCounters: RawCounterRow[] = [];
-
-	const supabase = getSupabaseClient();
-	if (supabase) {
-		const [heroesRes, countersRes, assetsRes] = await Promise.all([
-			supabase
-				.from("heroes")
-				.select("slug, name, role, icon_path")
-				.order("id", { ascending: true })
-				.limit(500),
-			supabase
-				.from("hero_counters")
-				.select(
-					"lane, target_hero_slug, counter_hero_slug, priority, sort_order, note"
-				)
-				.order("priority", { ascending: false })
-				.order("sort_order", { ascending: true })
-				.limit(2000),
-			supabase
-				.from("site_assets")
-				.select("key, icon_path")
-				.eq("key", "site_logo")
-				.maybeSingle(),
-		]);
-
-		if (heroesRes.data) {
-			for (const row of heroesRes.data as RawHeroRow[]) {
-				heroMap.set(
-					row.slug,
-					toCounterHero(row.slug, row.name, row.role, row.icon_path)
-				);
-			}
-		}
-
-		if (assetsRes.data?.icon_path) {
-			siteLogoUrl = buildR2Url(assetsRes.data.icon_path);
-		}
-
-		if (!countersRes.error && countersRes.data && countersRes.data.length > 0) {
-			rawCounters = countersRes.data as RawCounterRow[];
-		}
-	}
-
-	if (rawCounters.length === 0) {
-		rawCounters = COUNTER_SEED.map((row) => ({
-			lane: row.lane,
-			target_hero_slug: row.targetHeroSlug,
-			counter_hero_slug: row.counterHeroSlug,
-			priority: row.priority,
-			sort_order: row.sortOrder,
-			note: null,
-		}));
-	}
-
+async function fetchHeroCountersRaw(): Promise<CounterCatalog> {
 	const lanes: Record<AovLane, LaneMatchup[]> = {
 		top: [],
 		jungle: [],
@@ -126,6 +66,53 @@ export async function loadHeroCounters(): Promise<CounterCatalog> {
 		adc: [],
 		support: [],
 	};
+
+	const supabase = getSupabaseClient();
+	if (!supabase) {
+		return { lanes, siteLogoUrl: null };
+	}
+
+	const [heroesRes, countersRes, assetsRes] = await Promise.all([
+		supabase
+			.from("heroes")
+			.select("slug, name, role, icon_path")
+			.order("id", { ascending: true })
+			.limit(500),
+		supabase
+			.from("hero_counters")
+			.select(
+				"lane, target_hero_slug, counter_hero_slug, priority, sort_order, note"
+			)
+			.order("priority", { ascending: false })
+			.order("sort_order", { ascending: true })
+			.limit(2000),
+		supabase
+			.from("site_assets")
+			.select("key, icon_path")
+			.eq("key", "site_logo")
+			.maybeSingle(),
+	]);
+
+	const siteLogoUrl = assetsRes.data?.icon_path
+		? buildR2Url(assetsRes.data.icon_path)
+		: null;
+
+	if (
+		heroesRes.error ||
+		!heroesRes.data ||
+		countersRes.error ||
+		!countersRes.data
+	) {
+		return { lanes, siteLogoUrl };
+	}
+
+	const heroMap = new Map<string, CounterHeroInfo>();
+	for (const row of heroesRes.data as RawHeroRow[]) {
+		heroMap.set(
+			row.slug,
+			toCounterHero(row.slug, row.name, row.role, row.icon_path)
+		);
+	}
 
 	const grouped = new Map<AovLane, Map<string, CounterPick[]>>([
 		["top", new Map()],
@@ -135,7 +122,7 @@ export async function loadHeroCounters(): Promise<CounterCatalog> {
 		["support", new Map()],
 	]);
 
-	for (const row of rawCounters) {
+	for (const row of countersRes.data as RawCounterRow[]) {
 		if (!isValidLane(row.lane)) continue;
 		const targetHero = heroMap.get(row.target_hero_slug);
 		const counterHero = heroMap.get(row.counter_hero_slug);
@@ -175,4 +162,14 @@ export async function loadHeroCounters(): Promise<CounterCatalog> {
 		lanes,
 		siteLogoUrl,
 	};
+}
+
+const loadHeroCountersCached = unstable_cache(
+	fetchHeroCountersRaw,
+	["hero-counters-catalog-v1"],
+	{ revalidate: 60 }
+);
+
+export async function loadHeroCounters(): Promise<CounterCatalog> {
+	return loadHeroCountersCached();
 }

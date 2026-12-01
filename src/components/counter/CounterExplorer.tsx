@@ -11,12 +11,22 @@ import {
 	StarIcon,
 	SwapIcon,
 } from "@/components/Icons";
+import {
+	type CounterLaneFilter,
+	type CounterViewMode,
+	getLaneShortLabel,
+	HeroSelectorGrid,
+	PRIORITY_META,
+	PriorityStars,
+	type ReverseCounterEntry,
+	type TargetHeroGroup,
+} from "@/components/counter/CounterShared";
+import { CounterSheetView } from "@/components/counter/CounterSheetView";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { LiquidEmeraldStage } from "@/components/layout/LiquidEmeraldStage";
 import {
 	type AovLane,
 	CATEGORY_META,
-	type CounterHeroInfo,
 	type LaneMatchup,
 	LANE_LABELS,
 	LANE_META,
@@ -24,8 +34,7 @@ import {
 } from "@/lib/aov-taxonomy";
 import type { CounterCatalog } from "@/lib/counter-data";
 
-export type CounterLaneFilter = "all" | AovLane;
-export type CounterViewMode = "vs" | "my" | "sheet";
+export type { CounterLaneFilter, CounterViewMode };
 
 interface CounterExplorerProps {
 	catalog: CounterCatalog;
@@ -34,77 +43,7 @@ interface CounterExplorerProps {
 	initialMode: CounterViewMode;
 }
 
-interface TargetHeroGroup {
-	target: CounterHeroInfo;
-	matchups: LaneMatchup[];
-}
-
-interface ReverseCounterEntry {
-	hero: CounterHeroInfo;
-	beats: {
-		lane: AovLane;
-		target: CounterHeroInfo;
-		priority: 1 | 2 | 3;
-	}[];
-}
-
 const LANE_ORDER: AovLane[] = ["top", "jungle", "mid", "adc", "support"];
-
-const LANE_SHORT_LABELS: Record<AovLane, string> = {
-	top: "Tà Thần",
-	jungle: "Rừng",
-	mid: "Giữa",
-	adc: "Xạ Thủ",
-	support: "Trợ Thủ",
-};
-
-const PRIORITY_META: Record<
-	1 | 2 | 3,
-	{ label: string; badgeClass: string; desc: string }
-> = {
-	3: {
-		label: "Khắc chế cứng",
-		badgeClass:
-			"bg-emerald-600/12 text-[var(--brand-ink)] border border-emerald-600/25",
-		desc: "Ưu tiên chọn cao nhất, áp đảo trực diện bộ kỹ năng.",
-	},
-	2: {
-		label: "Khắc chế tốt",
-		badgeClass:
-			"bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/25",
-		desc: "Lợi thế rõ rệt khi đi đường và trao đổi chiêu thức.",
-	},
-	1: {
-		label: "Tình huống",
-		badgeClass:
-			"bg-[var(--surface-subtle)] text-[var(--ink-secondary)] border border-[var(--border-default)]",
-		desc: "Hiệu quả theo kèo kỹ năng hoặc đội hình giao tranh.",
-	},
-};
-
-function PriorityStars({ priority }: { priority: 1 | 2 | 3 }) {
-	return (
-		<div
-			className="inline-flex items-center gap-0.5 shrink-0"
-			aria-label={`${priority} trên 3 sao`}
-		>
-			{[1, 2, 3].map((step) => {
-				const filled = step <= priority;
-				return (
-					<StarIcon
-						key={step}
-						filled={filled}
-						className={`w-3.5 h-3.5 ${
-							filled
-								? "text-amber-500 dark:text-amber-400"
-								: "text-[var(--border-strong)] opacity-60"
-						}`}
-					/>
-				);
-			})}
-		</div>
-	);
-}
 
 function groupMatchupsByTarget(matchups: LaneMatchup[]): TargetHeroGroup[] {
 	const map = new Map<string, TargetHeroGroup>();
@@ -113,10 +52,7 @@ function groupMatchupsByTarget(matchups: LaneMatchup[]): TargetHeroGroup[] {
 		if (existing) {
 			existing.matchups.push(m);
 		} else {
-			map.set(m.target.slug, {
-				target: m.target,
-				matchups: [m],
-			});
+			map.set(m.target.slug, { target: m.target, matchups: [m] });
 		}
 	}
 	return Array.from(map.values());
@@ -154,7 +90,6 @@ export function CounterExplorer({
 		[laneMatchups]
 	);
 
-	// Reverse lookup map for "Tướng của bạn" mode in the active lane / all lanes
 	const reverseEntries = useMemo<ReverseCounterEntry[]>(() => {
 		const map = new Map<string, ReverseCounterEntry>();
 		for (const m of laneMatchups) {
@@ -229,8 +164,7 @@ export function CounterExplorer({
 		} else if (mode === "my" && selectedSlug) {
 			params.set("hero", selectedSlug);
 		}
-		const nextUrl = `/counter?${params.toString()}`;
-		window.history.replaceState(null, "", nextUrl);
+		window.history.replaceState(null, "", `/counter?${params.toString()}`);
 	}, [activeLane, mode, selectedSlug]);
 
 	const handleLaneChange = (lane: CounterLaneFilter) => {
@@ -254,10 +188,7 @@ export function CounterExplorer({
 	};
 
 	const jumpToMyHero = (heroSlug: string) => {
-		const isCounterInScope = reverseEntries.some(
-			(e) => e.hero.slug === heroSlug
-		);
-		if (isCounterInScope) {
+		if (reverseEntries.some((e) => e.hero.slug === heroSlug)) {
 			setMode("my");
 			setSelectedSlug(heroSlug);
 			return;
@@ -270,13 +201,15 @@ export function CounterExplorer({
 
 	const normalizedQuery = normalizeVietnamese(search);
 
-	const filteredTargetGroups = useMemo<TargetHeroGroup[]>(() => {
-		if (!normalizedQuery) return targetGroups;
-		return targetGroups.filter(
-			(g) =>
-				normalizeVietnamese(g.target.name).includes(normalizedQuery) ||
-				g.target.slug.includes(normalizedQuery)
-		);
+	const filteredTargetHeroes = useMemo(() => {
+		if (!normalizedQuery) return targetGroups.map((g) => g.target);
+		return targetGroups
+			.filter(
+				(g) =>
+					normalizeVietnamese(g.target.name).includes(normalizedQuery) ||
+					g.target.slug.includes(normalizedQuery)
+			)
+			.map((g) => g.target);
 	}, [targetGroups, normalizedQuery]);
 
 	const filteredSheetMatchups = useMemo<LaneMatchup[]>(() => {
@@ -331,6 +264,15 @@ export function CounterExplorer({
 		}
 	};
 
+	const laneTabs: { id: CounterLaneFilter; label: string; count: number }[] = [
+		{ id: "all", label: "Tất cả", count: allUniqueTargetCount },
+		...LANE_META.map((lane) => ({
+			id: lane.id,
+			label: lane.label,
+			count: catalog.lanes[lane.id]?.length ?? 0,
+		})),
+	];
+
 	const activeLaneMeta =
 		activeLane === "all"
 			? {
@@ -380,7 +322,7 @@ export function CounterExplorer({
 					</nav>
 				</div>
 
-				{/* Unified Logo + Title + 5-Lane Switcher with "Tất cả" */}
+				{/* Unified Logo + Title + Lane Switcher */}
 				<div className="relative z-10 max-w-[1140px] mx-auto px-4 flex flex-col items-center text-center">
 					<div className="flex items-center justify-center gap-3.5 sm:gap-4 mb-3">
 						<BrandLogo src={catalog.siteLogoUrl} alt="Logo AOV WIKI" />
@@ -393,52 +335,27 @@ export function CounterExplorer({
 						Chọn vị trí và tướng đối thủ để tìm các phương án khắc chế tối ưu nhất theo từng mức ưu tiên sao.
 					</p>
 
-					{/* Lane Switcher ("Tất cả" + 5 Lanes) */}
 					<div
 						role="tablist"
 						aria-label="Chọn vị trí đường"
 						className="liquid-glass-nav inline-flex max-w-full items-center gap-1 p-1 rounded-full overflow-x-auto no-scrollbar"
 					>
-						<button
-							type="button"
-							role="tab"
-							aria-selected={activeLane === "all"}
-							onClick={() => handleLaneChange("all")}
-							className={`h-9 px-3.5 rounded-full inline-flex items-center gap-2 text-xs sm:text-sm shrink-0 transition-all cursor-pointer ${
-								activeLane === "all"
-									? "liquid-glass-tab-active font-semibold text-white"
-									: "font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12"
-							}`}
-						>
-							<span>Tất cả</span>
-							<span
-								className={`text-xs px-1.5 py-0.5 rounded-full tabular-nums ${
-									activeLane === "all"
-										? "bg-white/20 text-white"
-										: "bg-black/15 text-[var(--ink-on-brand-muted)]"
-								}`}
-							>
-								{allUniqueTargetCount}
-							</span>
-						</button>
-
-						{LANE_META.map((lane) => {
-							const isSelected = lane.id === activeLane;
-							const count = catalog.lanes[lane.id]?.length ?? 0;
+						{laneTabs.map((tab) => {
+							const isSelected = tab.id === activeLane;
 							return (
 								<button
-									key={lane.id}
+									key={tab.id}
 									type="button"
 									role="tab"
 									aria-selected={isSelected}
-									onClick={() => handleLaneChange(lane.id)}
+									onClick={() => handleLaneChange(tab.id)}
 									className={`h-9 px-3.5 rounded-full inline-flex items-center gap-2 text-xs sm:text-sm shrink-0 transition-all cursor-pointer ${
 										isSelected
 											? "liquid-glass-tab-active font-semibold text-white"
 											: "font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12"
 									}`}
 								>
-									<span>{lane.label}</span>
+									<span>{tab.label}</span>
 									<span
 										className={`text-xs px-1.5 py-0.5 rounded-full tabular-nums ${
 											isSelected
@@ -446,7 +363,7 @@ export function CounterExplorer({
 												: "bg-black/15 text-[var(--ink-on-brand-muted)]"
 										}`}
 									>
-										{count}
+										{tab.count}
 									</span>
 								</button>
 							);
@@ -555,453 +472,287 @@ export function CounterExplorer({
 					</div>
 				</div>
 
-				{/* Mode 1: vs Đối thủ */}
-				{mode === "vs" && (
-					<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-						{/* Left Selector Grid (~42%) */}
-						<section className="lg:col-span-5 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4">
-							<div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--border-default)]">
-								<div>
-									<h2 className="text-sm font-bold text-[var(--ink-primary)]">
-										Chọn tướng đối thủ ({activeLaneMeta.label})
-									</h2>
-									<p className="text-xs text-[var(--ink-muted)] mt-0.5">
-										{activeLaneMeta.subtitle}
-									</p>
-								</div>
-								<span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-secondary)] tabular-nums shrink-0">
-									{filteredTargetGroups.length} tướng
-								</span>
-							</div>
+				{allMatchups.length === 0 ? (
+					<div className="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-8 text-center">
+						<p className="text-sm font-semibold text-[var(--ink-primary)] mb-1">
+							Chưa thể tải dữ liệu khắc chế từ hệ thống
+						</p>
+						<p className="text-xs text-[var(--ink-secondary)]">
+							Vui lòng tải lại trang sau giây lát để đồng bộ dữ liệu mới nhất.
+						</p>
+					</div>
+				) : (
+					<>
+						{/* Mode 1: vs Đối thủ */}
+						{mode === "vs" && (
+							<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+								<HeroSelectorGrid
+									title={`Chọn tướng đối thủ (${activeLaneMeta.label})`}
+									subtitle={activeLaneMeta.subtitle}
+									heroes={filteredTargetHeroes}
+									selectedSlug={activeTargetGroup?.target.slug}
+									emptyMessage={`Không tìm thấy tướng khớp "${search}" ở ${activeLaneMeta.label}.`}
+									onSelect={setSelectedSlug}
+									onResetSearch={() => setSearch("")}
+								/>
 
-							{filteredTargetGroups.length === 0 ? (
-								<div className="py-10 text-center">
-									<p className="text-sm font-medium text-[var(--ink-secondary)] mb-2">
-										Không tìm thấy tướng khớp &ldquo;{search}&rdquo; ở {activeLaneMeta.label}.
-									</p>
-									<button
-										type="button"
-										onClick={() => setSearch("")}
-										className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
-									>
-										Xóa bộ lọc tìm kiếm
-									</button>
-								</div>
-							) : (
-								<div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-4 gap-2">
-									{filteredTargetGroups.map((group) => {
-										const isSelected =
-											activeTargetGroup?.target.slug === group.target.slug;
-										return (
-											<button
-												key={group.target.slug}
-												type="button"
-												onClick={() => setSelectedSlug(group.target.slug)}
-												aria-pressed={isSelected}
-												className={`group p-2 rounded-lg flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer ${
-													isSelected
-														? "bg-[var(--brand-soft)] ring-2 ring-[var(--brand-600)]"
-														: "bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)]"
-												}`}
-											>
-												<img
-													src={group.target.iconUrl}
-													alt={group.target.name}
-													width={48}
-													height={48}
-													loading="lazy"
-													className="w-12 h-12 rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
-												/>
-												<span
-													className={`text-xs leading-tight line-clamp-2 ${
-														isSelected
-															? "font-bold text-[var(--brand-ink)]"
-															: "font-medium text-[var(--ink-primary)]"
-													}`}
-												>
-													{group.target.name}
-												</span>
-											</button>
-										);
-									})}
-								</div>
-							)}
-						</section>
-
-						{/* Right Counter Recommendations (~58%) */}
-						<section className="lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5">
-							{activeTargetGroup ? (
-								<>
-									<div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[var(--border-default)]">
-										<div className="flex items-center gap-3.5 min-w-0">
-											<img
-												src={activeTargetGroup.target.iconUrl}
-												alt={activeTargetGroup.target.name}
-												width={64}
-												height={64}
-												className="w-16 h-16 rounded-xl object-cover bg-[var(--surface-subtle)] shrink-0"
-											/>
-											<div className="min-w-0">
-												<div className="flex flex-wrap items-center gap-2">
-													<h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
-														Khắc chế {activeTargetGroup.target.name}
-													</h2>
-													{activeTargetGroup.matchups.map((m) => (
-														<span
-															key={m.lane}
-															className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)]"
-														>
-															{LANE_LABELS[m.lane]}
-														</span>
-													))}
-												</div>
-												<p className="text-xs sm:text-sm text-[var(--ink-secondary)] mt-0.5">
-													Vai trò: {activeTargetGroup.target.roleLabel} ·{" "}
-													{activeTargetGroup.matchups.reduce(
-														(sum, m) => sum + m.counters.length,
-														0
-													)}{" "}
-													phương án khắc chế ưu tiên bên dưới
-												</p>
-											</div>
-										</div>
-									</div>
-
-									<div className="space-y-5">
-										{activeTargetGroup.matchups.map((matchup) => (
-											<div key={matchup.lane} className="space-y-2.5">
-												{activeTargetGroup.matchups.length > 1 && (
-													<div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-secondary)]">
-														<span>Vị trí: {LANE_LABELS[matchup.lane]}</span>
-														<span className="tabular-nums text-[var(--ink-muted)]">
-															{matchup.counters.length} lựa chọn
-														</span>
+								<section className="lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5">
+									{activeTargetGroup ? (
+										<>
+											<div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[var(--border-default)]">
+												<div className="flex items-center gap-3.5 min-w-0">
+													<img
+														src={activeTargetGroup.target.iconUrl}
+														alt={activeTargetGroup.target.name}
+														width={64}
+														height={64}
+														className="w-16 h-16 rounded-xl object-cover bg-[var(--surface-subtle)] shrink-0"
+													/>
+													<div className="min-w-0">
+														<div className="flex flex-wrap items-center gap-2">
+															<h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
+																Khắc chế {activeTargetGroup.target.name}
+															</h2>
+															{activeTargetGroup.matchups.map((m) => (
+																<span
+																	key={m.lane}
+																	className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)]"
+																>
+																	{LANE_LABELS[m.lane]}
+																</span>
+															))}
+														</div>
+														<p className="text-xs sm:text-sm text-[var(--ink-secondary)] mt-0.5">
+															Vai trò: {activeTargetGroup.target.roleLabel} ·{" "}
+															{activeTargetGroup.matchups.reduce(
+																(sum, m) => sum + m.counters.length,
+																0
+															)}{" "}
+															phương án khắc chế ưu tiên bên dưới
+														</p>
 													</div>
-												)}
-												{matchup.counters.map((pick, index) => {
-													const meta = PRIORITY_META[pick.priority];
+												</div>
+											</div>
+
+											<div className="space-y-5">
+												{activeTargetGroup.matchups.map((matchup) => (
+													<div key={matchup.lane} className="space-y-2.5">
+														{activeTargetGroup.matchups.length > 1 && (
+															<div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-secondary)]">
+																<span>Vị trí: {LANE_LABELS[matchup.lane]}</span>
+																<span className="tabular-nums text-[var(--ink-muted)]">
+																	{matchup.counters.length} lựa chọn
+																</span>
+															</div>
+														)}
+														{matchup.counters.map((pick, index) => {
+															const meta = PRIORITY_META[pick.priority];
+															return (
+																<div
+																	key={`${matchup.lane}:${pick.hero.slug}`}
+																	className="p-3 sm:p-3.5 rounded-lg bg-[var(--surface-subtle)] flex items-center justify-between gap-3"
+																>
+																	<div className="flex items-center gap-3 min-w-0">
+																		<span className="w-6 text-center text-sm font-extrabold tabular-nums text-[var(--ink-muted)] shrink-0">
+																			#{index + 1}
+																		</span>
+																		<img
+																			src={pick.hero.iconUrl}
+																			alt={pick.hero.name}
+																			width={52}
+																			height={52}
+																			className="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
+																		/>
+																		<div className="min-w-0">
+																			<div className="flex flex-wrap items-center gap-2">
+																				<span className="text-sm sm:text-base font-bold text-[var(--ink-primary)] truncate">
+																					{pick.hero.name}
+																				</span>
+																				<span
+																					className={`text-xs font-semibold px-2 py-0.5 rounded-full ${meta.badgeClass}`}
+																				>
+																					{meta.label}
+																				</span>
+																			</div>
+																			<p className="text-xs text-[var(--ink-secondary)] mt-0.5 line-clamp-1">
+																				{pick.note ?? meta.desc}
+																			</p>
+																		</div>
+																	</div>
+
+																	<div className="flex flex-col items-end gap-1.5 shrink-0">
+																		<PriorityStars priority={pick.priority} />
+																		<button
+																			type="button"
+																			onClick={() => jumpToMyHero(pick.hero.slug)}
+																			className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
+																		>
+																			Xem kèo {pick.hero.name}
+																		</button>
+																	</div>
+																</div>
+															);
+														})}
+													</div>
+												))}
+											</div>
+										</>
+									) : null}
+								</section>
+							</div>
+						)}
+
+						{/* Mode 2: Tướng của bạn (Reverse Lookup) */}
+						{mode === "my" && (
+							<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+								<HeroSelectorGrid
+									title={`Chọn tướng bạn cầm (${activeLaneMeta.label})`}
+									subtitle="Xem các đối thủ mà tướng này khắc chế được"
+									heroes={filteredReverse.map((entry) => entry.hero)}
+									selectedSlug={activeReverse?.hero.slug}
+									emptyMessage={`Không tìm thấy tướng khớp "${search}".`}
+									onSelect={setSelectedSlug}
+									onResetSearch={() => setSearch("")}
+								/>
+
+								<section className="lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5 space-y-5">
+									{activeReverse ? (
+										<>
+											<div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-default)]">
+												<div className="flex items-center gap-3.5 min-w-0">
+													<img
+														src={activeReverse.hero.iconUrl}
+														alt={activeReverse.hero.name}
+														width={64}
+														height={64}
+														className="w-16 h-16 rounded-xl object-cover bg-[var(--surface-subtle)] shrink-0"
+													/>
+													<div className="min-w-0">
+														<div className="flex flex-wrap items-center gap-2">
+															<h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
+																{activeReverse.hero.name} khắc chế được
+															</h2>
+															<span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)] tabular-nums">
+																{activeReverse.beats.length} kèo ·{" "}
+																{activeLane === "all"
+																	? "Tất cả đường"
+																	: LANE_LABELS[activeLane]}
+															</span>
+														</div>
+														<p className="text-xs sm:text-sm text-[var(--ink-secondary)] mt-0.5">
+															Vai trò: {activeReverse.hero.roleLabel} · Chọn kèo bất kỳ để xem trọn phương án khắc chế
+														</p>
+													</div>
+												</div>
+											</div>
+
+											<div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+												{activeReverse.beats.map((item) => {
+													const meta = PRIORITY_META[item.priority];
 													return (
-														<div
-															key={`${matchup.lane}:${pick.hero.slug}`}
-															className="p-3 sm:p-3.5 rounded-lg bg-[var(--surface-subtle)] flex items-center justify-between gap-3"
+														<button
+															key={`${item.lane}:${item.target.slug}`}
+															type="button"
+															onClick={() =>
+																jumpToEnemy(item.target.slug, item.lane)
+															}
+															className="p-3 rounded-lg bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
 														>
 															<div className="flex items-center gap-3 min-w-0">
-																<span className="w-6 text-center text-sm font-extrabold tabular-nums text-[var(--ink-muted)] shrink-0">
-																	#{index + 1}
-																</span>
 																<img
-																	src={pick.hero.iconUrl}
-																	alt={pick.hero.name}
-																	width={52}
-																	height={52}
-																	className="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
+																	src={item.target.iconUrl}
+																	alt={item.target.name}
+																	width={44}
+																	height={44}
+																	className="w-11 h-11 rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
 																/>
 																<div className="min-w-0">
-																	<div className="flex flex-wrap items-center gap-2">
-																		<span className="text-sm sm:text-base font-bold text-[var(--ink-primary)] truncate">
-																			{pick.hero.name}
-																		</span>
-																		<span
-																			className={`text-xs font-semibold px-2 py-0.5 rounded-full ${meta.badgeClass}`}
-																		>
-																			{meta.label}
-																		</span>
+																	<div className="text-sm font-bold text-[var(--ink-primary)] truncate">
+																		{item.target.name}
 																	</div>
-																	<p className="text-xs text-[var(--ink-secondary)] mt-0.5 line-clamp-1">
-																		{pick.note ?? meta.desc}
-																	</p>
+																	<div className="text-xs text-[var(--ink-secondary)] truncate">
+																		{activeLane === "all"
+																			? `${getLaneShortLabel(item.lane)} · ${meta.label}`
+																			: meta.label}
+																	</div>
 																</div>
 															</div>
-
-															<div className="flex flex-col items-end gap-1.5 shrink-0">
-																<PriorityStars priority={pick.priority} />
-																<button
-																	type="button"
-																	onClick={() => jumpToMyHero(pick.hero.slug)}
-																	className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
-																>
-																	Xem kèo {pick.hero.name}
-																</button>
-															</div>
-														</div>
+															<PriorityStars priority={item.priority} />
+														</button>
 													);
 												})}
 											</div>
-										))}
-									</div>
-								</>
-							) : null}
-						</section>
-					</div>
-				)}
 
-				{/* Mode 2: Tướng của bạn (Reverse Lookup) */}
-				{mode === "my" && (
-					<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-						{/* Left Selector Grid */}
-						<section className="lg:col-span-5 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4">
-							<div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--border-default)]">
-								<div>
-									<h2 className="text-sm font-bold text-[var(--ink-primary)]">
-										Chọn tướng bạn cầm ({activeLaneMeta.label})
-									</h2>
-									<p className="text-xs text-[var(--ink-muted)] mt-0.5">
-										Xem các đối thủ mà tướng này khắc chế được
-									</p>
-								</div>
-								<span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-secondary)] tabular-nums shrink-0">
-									{filteredReverse.length} tướng
-								</span>
-							</div>
-
-							{filteredReverse.length === 0 ? (
-								<div className="py-10 text-center">
-									<p className="text-sm font-medium text-[var(--ink-secondary)] mb-2">
-										Không tìm thấy tướng khớp &ldquo;{search}&rdquo;.
-									</p>
-									<button
-										type="button"
-										onClick={() => setSearch("")}
-										className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
-									>
-										Xóa bộ lọc tìm kiếm
-									</button>
-								</div>
-							) : (
-								<div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-4 gap-2">
-									{filteredReverse.map((entry) => {
-										const isSelected =
-											activeReverse?.hero.slug === entry.hero.slug;
-										return (
-											<button
-												key={entry.hero.slug}
-												type="button"
-												onClick={() => setSelectedSlug(entry.hero.slug)}
-												aria-pressed={isSelected}
-												className={`p-2 rounded-lg flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer ${
-													isSelected
-														? "bg-[var(--brand-soft)] ring-2 ring-[var(--brand-600)]"
-														: "bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)]"
-												}`}
-											>
-												<img
-													src={entry.hero.iconUrl}
-													alt={entry.hero.name}
-													width={48}
-													height={48}
-													loading="lazy"
-													className="w-12 h-12 rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
-												/>
-												<span
-													className={`text-xs leading-tight line-clamp-2 ${
-														isSelected
-															? "font-bold text-[var(--brand-ink)]"
-															: "font-medium text-[var(--ink-primary)]"
-													}`}
-												>
-													{entry.hero.name}
-												</span>
-											</button>
-										);
-									})}
-								</div>
-							)}
-						</section>
-
-						{/* Right Reverse Matchup List */}
-						<section className="lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5 space-y-5">
-							{activeReverse ? (
-								<>
-									<div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-default)]">
-										<div className="flex items-center gap-3.5 min-w-0">
-											<img
-												src={activeReverse.hero.iconUrl}
-												alt={activeReverse.hero.name}
-												width={64}
-												height={64}
-												className="w-16 h-16 rounded-xl object-cover bg-[var(--surface-subtle)] shrink-0"
-											/>
-											<div className="min-w-0">
-												<div className="flex flex-wrap items-center gap-2">
-													<h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
-														{activeReverse.hero.name} khắc chế được
-													</h2>
-													<span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)] tabular-nums">
-														{activeReverse.beats.length} kèo ·{" "}
-														{activeLane === "all"
-															? "Tất cả đường"
-															: LANE_LABELS[activeLane]}
-													</span>
-												</div>
-												<p className="text-xs sm:text-sm text-[var(--ink-secondary)] mt-0.5">
-													Vai trò: {activeReverse.hero.roleLabel} · Chọn kèo bất kỳ để xem trọn phương án khắc chế
-												</p>
-											</div>
-										</div>
-									</div>
-
-									<div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-										{activeReverse.beats.map((item) => {
-											const meta = PRIORITY_META[item.priority];
-											return (
-												<button
-													key={`${item.lane}:${item.target.slug}`}
-													type="button"
-													onClick={() => jumpToEnemy(item.target.slug, item.lane)}
-													className="p-3 rounded-lg bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-												>
-													<div className="flex items-center gap-3 min-w-0">
-														<img
-															src={item.target.iconUrl}
-															alt={item.target.name}
-															width={44}
-															height={44}
-															className="w-11 h-11 rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
-														/>
-														<div className="min-w-0">
-															<div className="text-sm font-bold text-[var(--ink-primary)] truncate">
-																{item.target.name}
-															</div>
-															<div className="text-xs text-[var(--ink-secondary)] truncate">
-																{activeLane === "all"
-																	? `${LANE_SHORT_LABELS[item.lane]} · ${meta.label}`
-																	: meta.label}
-															</div>
-														</div>
+											{myHeroWeaknessesList.length > 0 && (
+												<div className="pt-4 border-t border-[var(--border-default)] space-y-3">
+													<div className="flex items-center justify-between gap-2">
+														<h3 className="text-xs font-bold text-[var(--ink-secondary)]">
+															Lưu ý: Khi bị đối phương nhắm tới{" "}
+															{activeReverse.hero.name}, hãy dè chừng
+														</h3>
+														<button
+															type="button"
+															onClick={() =>
+																jumpToEnemy(activeReverse.hero.slug)
+															}
+															className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer shrink-0"
+														>
+															Mở kèo chi tiết
+														</button>
 													</div>
-													<PriorityStars priority={item.priority} />
-												</button>
-											);
-										})}
-									</div>
-
-									{myHeroWeaknessesList.length > 0 && (
-										<div className="pt-4 border-t border-[var(--border-default)] space-y-3">
-											<div className="flex items-center justify-between gap-2">
-												<h3 className="text-xs font-bold text-[var(--ink-secondary)]">
-													Lưu ý: Khi bị đối phương nhắm tới {activeReverse.hero.name}, hãy dè chừng
-												</h3>
-												<button
-													type="button"
-													onClick={() => jumpToEnemy(activeReverse.hero.slug)}
-													className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer shrink-0"
-												>
-													Mở kèo chi tiết
-												</button>
-											</div>
-											{myHeroWeaknessesList.map((weakness) => (
-												<div key={weakness.lane} className="space-y-1.5">
-													{myHeroWeaknessesList.length > 1 && (
-														<div className="text-xs font-medium text-[var(--ink-muted)]">
-															{LANE_LABELS[weakness.lane]}
-														</div>
-													)}
-													<div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-														{weakness.counters.map((pick) => (
-															<div
-																key={`${weakness.lane}:${pick.hero.slug}`}
-																className="p-2.5 rounded-lg bg-[var(--surface-subtle)] flex items-center gap-2.5"
-															>
-																<img
-																	src={pick.hero.iconUrl}
-																	alt={pick.hero.name}
-																	width={36}
-																	height={36}
-																	className="w-9 h-9 rounded-md object-cover shrink-0"
-																/>
-																<div className="min-w-0">
-																	<div className="text-xs font-bold text-[var(--ink-primary)] truncate">
-																		{pick.hero.name}
-																	</div>
-																	<PriorityStars priority={pick.priority} />
+													{myHeroWeaknessesList.map((weakness) => (
+														<div key={weakness.lane} className="space-y-1.5">
+															{myHeroWeaknessesList.length > 1 && (
+																<div className="text-xs font-medium text-[var(--ink-muted)]">
+																	{LANE_LABELS[weakness.lane]}
 																</div>
+															)}
+															<div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+																{weakness.counters.map((pick) => (
+																	<div
+																		key={`${weakness.lane}:${pick.hero.slug}`}
+																		className="p-2.5 rounded-lg bg-[var(--surface-subtle)] flex items-center gap-2.5"
+																	>
+																		<img
+																			src={pick.hero.iconUrl}
+																			alt={pick.hero.name}
+																			width={36}
+																			height={36}
+																			className="w-9 h-9 rounded-md object-cover shrink-0"
+																		/>
+																		<div className="min-w-0">
+																			<div className="text-xs font-bold text-[var(--ink-primary)] truncate">
+																				{pick.hero.name}
+																			</div>
+																			<PriorityStars priority={pick.priority} />
+																		</div>
+																	</div>
+																))}
 															</div>
-														))}
-													</div>
+														</div>
+													))}
 												</div>
-											))}
-										</div>
-									)}
-								</>
-							) : null}
-						</section>
-					</div>
-				)}
-
-				{/* Mode 3: Bảng tổng hợp (Cheat-sheet) */}
-				{mode === "sheet" && (
-					<section aria-label={`Bảng tổng hợp ${activeLaneMeta.label}`}>
-						{filteredSheetMatchups.length === 0 ? (
-							<div className="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] py-12 text-center">
-								<p className="text-sm font-medium text-[var(--ink-secondary)] mb-2">
-									Không tìm thấy kèo đấu khớp &ldquo;{search}&rdquo; ở {activeLaneMeta.label}.
-								</p>
-								<button
-									type="button"
-									onClick={() => setSearch("")}
-									className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
-								>
-									Xóa bộ lọc tìm kiếm
-								</button>
-							</div>
-						) : (
-							<div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-								{filteredSheetMatchups.map((m) => (
-									<button
-										key={`${m.lane}:${m.target.slug}`}
-										type="button"
-										onClick={() => jumpToEnemy(m.target.slug, m.lane)}
-										className="bg-[var(--surface-card)] border border-[var(--border-default)] hover:border-[var(--brand-600)] rounded-[10px] p-3.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-									>
-										{/* Enemy Target */}
-										<div className="flex items-center gap-2.5 min-w-0 w-[132px] sm:w-[152px] shrink-0">
-											<img
-												src={m.target.iconUrl}
-												alt={m.target.name}
-												width={48}
-												height={48}
-												loading="lazy"
-												className="w-12 h-12 rounded-lg object-cover bg-[var(--surface-subtle)] shrink-0"
-											/>
-											<div className="min-w-0">
-												<div className="text-sm font-bold text-[var(--ink-primary)] truncate">
-													{m.target.name}
-												</div>
-												<div className="text-xs text-[var(--ink-muted)] truncate">
-													{activeLane === "all"
-														? LANE_SHORT_LABELS[m.lane]
-														: "Đối thủ"}
-												</div>
-											</div>
-										</div>
-
-										{/* Counter Heroes */}
-										<div className="grid grid-cols-3 gap-2 flex-1 min-w-0">
-											{m.counters.map((pick) => (
-												<div
-													key={`${m.lane}:${m.target.slug}:${pick.hero.slug}`}
-													className="flex flex-col items-center text-center gap-1 min-w-0"
-												>
-													<img
-														src={pick.hero.iconUrl}
-														alt={pick.hero.name}
-														width={40}
-														height={40}
-														loading="lazy"
-														className="w-10 h-10 rounded-lg object-cover bg-[var(--surface-subtle)] shrink-0"
-													/>
-													<span className="text-xs font-medium text-[var(--ink-primary)] truncate max-w-full">
-														{pick.hero.name}
-													</span>
-													<PriorityStars priority={pick.priority} />
-												</div>
-											))}
-										</div>
-									</button>
-								))}
+											)}
+										</>
+									) : null}
+								</section>
 							</div>
 						)}
-					</section>
+
+						{/* Mode 3: Bảng tổng hợp */}
+						{mode === "sheet" && (
+							<CounterSheetView
+								matchups={filteredSheetMatchups}
+								activeLane={activeLane}
+								laneLabel={activeLaneMeta.label}
+								search={search}
+								onResetSearch={() => setSearch("")}
+								onSelectMatchup={(targetSlug, targetLane) =>
+									jumpToEnemy(targetSlug, targetLane)
+								}
+							/>
+						)}
+					</>
 				)}
 
 				{/* Compact Legend */}

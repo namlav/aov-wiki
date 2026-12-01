@@ -5,6 +5,7 @@ import { useState } from "react";
 export function ContactCard() {
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
+	const [website, setWebsite] = useState("");
 	const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">(
 		"idle"
 	);
@@ -21,7 +22,7 @@ export function ContactCard() {
 			const res = await fetch("/api/contact", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ name, email }),
+				body: JSON.stringify({ name, email, website }),
 			});
 			const data = (await res.json()) as {
 				ok?: boolean;
@@ -61,6 +62,16 @@ export function ContactCard() {
 			</h2>
 
 			<form onSubmit={handleSubmit} className="space-y-2.5" noValidate>
+				<input
+					type="text"
+					name="website"
+					value={website}
+					onChange={(e) => setWebsite(e.target.value)}
+					tabIndex={-1}
+					autoComplete="off"
+					aria-hidden="true"
+					className="hidden"
+				/>
 				<div>
 					<label
 						htmlFor="contact-name"
