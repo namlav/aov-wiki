@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import {
 	CounterExplorer,
+	type CounterLaneFilter,
 	type CounterViewMode,
 } from "@/components/counter/CounterExplorer";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import type { AovLane } from "@/lib/aov-taxonomy";
 import { loadHeroCounters } from "@/lib/counter-data";
 
 export const metadata: Metadata = {
@@ -14,7 +14,14 @@ export const metadata: Metadata = {
 		"Tra cứu bảng khắc chế tướng Liên Quân Mobile theo 5 vị trí đường (Đường Tà Thần, Rừng, Đường Giữa, Xạ Thủ, Trợ Thủ).",
 };
 
-const VALID_LANES: AovLane[] = ["top", "jungle", "mid", "adc", "support"];
+const VALID_LANES: CounterLaneFilter[] = [
+	"all",
+	"top",
+	"jungle",
+	"mid",
+	"adc",
+	"support",
+];
 const VALID_MODES: CounterViewMode[] = ["vs", "my", "sheet"];
 
 function pickFirst(
@@ -35,9 +42,11 @@ export default async function CounterPage({
 	const rawHero =
 		pickFirst(resolved.enemy) ?? pickFirst(resolved.hero) ?? undefined;
 
-	const initialLane: AovLane = VALID_LANES.includes(rawLane as AovLane)
-		? (rawLane as AovLane)
-		: "top";
+	const initialLane: CounterLaneFilter = VALID_LANES.includes(
+		rawLane as CounterLaneFilter
+	)
+		? (rawLane as CounterLaneFilter)
+		: "all";
 	const initialMode: CounterViewMode = VALID_MODES.includes(
 		rawMode as CounterViewMode
 	)

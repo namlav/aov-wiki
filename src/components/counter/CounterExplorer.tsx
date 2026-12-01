@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-	BrandCrestIcon,
 	CheckIcon,
 	CloseIcon,
 	GridIcon,
@@ -12,6 +11,8 @@ import {
 	StarIcon,
 	SwapIcon,
 } from "@/components/Icons";
+import { BrandLogo } from "@/components/layout/BrandLogo";
+import { LiquidEmeraldStage } from "@/components/layout/LiquidEmeraldStage";
 import {
 	type AovLane,
 	CATEGORY_META,
@@ -23,22 +24,39 @@ import {
 } from "@/lib/aov-taxonomy";
 import type { CounterCatalog } from "@/lib/counter-data";
 
+export type CounterLaneFilter = "all" | AovLane;
 export type CounterViewMode = "vs" | "my" | "sheet";
 
 interface CounterExplorerProps {
 	catalog: CounterCatalog;
-	initialLane: AovLane;
+	initialLane: CounterLaneFilter;
 	initialHeroSlug?: string;
 	initialMode: CounterViewMode;
+}
+
+interface TargetHeroGroup {
+	target: CounterHeroInfo;
+	matchups: LaneMatchup[];
 }
 
 interface ReverseCounterEntry {
 	hero: CounterHeroInfo;
 	beats: {
+		lane: AovLane;
 		target: CounterHeroInfo;
 		priority: 1 | 2 | 3;
 	}[];
 }
+
+const LANE_ORDER: AovLane[] = ["top", "jungle", "mid", "adc", "support"];
+
+const LANE_SHORT_LABELS: Record<AovLane, string> = {
+	top: "Tà Thần",
+	jungle: "Rừng",
+	mid: "Giữa",
+	adc: "Xạ Thủ",
+	support: "Trợ Thủ",
+};
 
 const PRIORITY_META: Record<
 	1 | 2 | 3,
@@ -76,15 +94,32 @@ function PriorityStars({ priority }: { priority: 1 | 2 | 3 }) {
 					<StarIcon
 						key={step}
 						filled={filled}
-						className={`w-3.5 h-3.5 ${filled
+						className={`w-3.5 h-3.5 ${
+							filled
 								? "text-amber-500 dark:text-amber-400"
 								: "text-[var(--border-strong)] opacity-60"
-							}`}
+						}`}
 					/>
 				);
 			})}
 		</div>
 	);
+}
+
+function groupMatchupsByTarget(matchups: LaneMatchup[]): TargetHeroGroup[] {
+	const map = new Map<string, TargetHeroGroup>();
+	for (const m of matchups) {
+		const existing = map.get(m.target.slug);
+		if (existing) {
+			existing.matchups.push(m);
+		} else {
+			map.set(m.target.slug, {
+				target: m.target,
+				matchups: [m],
+			});
+		}
+	}
+	return Array.from(map.values());
 }
 
 export function CounterExplorer({
@@ -93,17 +128,33 @@ export function CounterExplorer({
 	initialHeroSlug,
 	initialMode,
 }: CounterExplorerProps) {
-	const [activeLane, setActiveLane] = useState<AovLane>(initialLane);
+	const [activeLane, setActiveLane] = useState<CounterLaneFilter>(initialLane);
 	const [mode, setMode] = useState<CounterViewMode>(initialMode);
 	const [search, setSearch] = useState("");
 	const [copied, setCopied] = useState(false);
 
-	const laneMatchups = useMemo(
-		() => catalog.lanes[activeLane] ?? [],
-		[catalog, activeLane]
+	const allMatchups = useMemo<LaneMatchup[]>(
+		() => LANE_ORDER.flatMap((lane) => catalog.lanes[lane] ?? []),
+		[catalog]
 	);
 
-	// Reverse lookup map for "Tướng của bạn" mode in the active lane
+	const allUniqueTargetCount = useMemo(
+		() => new Set(allMatchups.map((m) => m.target.slug)).size,
+		[allMatchups]
+	);
+
+	const laneMatchups = useMemo<LaneMatchup[]>(
+		() =>
+			activeLane === "all" ? allMatchups : (catalog.lanes[activeLane] ?? []),
+		[activeLane, allMatchups, catalog]
+	);
+
+	const targetGroups = useMemo<TargetHeroGroup[]>(
+		() => groupMatchupsByTarget(laneMatchups),
+		[laneMatchups]
+	);
+
+	// Reverse lookup map for "Tướng của bạn" mode in the active lane / all lanes
 	const reverseEntries = useMemo<ReverseCounterEntry[]>(() => {
 		const map = new Map<string, ReverseCounterEntry>();
 		for (const m of laneMatchups) {
@@ -113,6 +164,7 @@ export function CounterExplorer({
 					beats: [],
 				};
 				existing.beats.push({
+					lane: m.lane,
 					target: m.target,
 					priority: pick.priority,
 				});
@@ -136,11 +188,12 @@ export function CounterExplorer({
 	}, [laneMatchups]);
 
 	const resolveDefaultSlug = (
-		targetLane: AovLane,
+		targetLane: CounterLaneFilter,
 		targetMode: CounterViewMode,
 		preferred?: string
 	): string => {
-		const matchups = catalog.lanes[targetLane] ?? [];
+		const matchups =
+			targetLane === "all" ? allMatchups : (catalog.lanes[targetLane] ?? []);
 		if (targetMode === "my") {
 			const counterSlugs = new Set<string>();
 			for (const m of matchups) {
@@ -180,7 +233,7 @@ export function CounterExplorer({
 		window.history.replaceState(null, "", nextUrl);
 	}, [activeLane, mode, selectedSlug]);
 
-	const handleLaneChange = (lane: AovLane) => {
+	const handleLaneChange = (lane: CounterLaneFilter) => {
 		setActiveLane(lane);
 		setSelectedSlug((prev) => resolveDefaultSlug(lane, mode, prev));
 	};
@@ -192,16 +245,19 @@ export function CounterExplorer({
 		}
 	};
 
-	const jumpToEnemy = (targetSlug: string) => {
+	const jumpToEnemy = (targetSlug: string, targetLane?: AovLane) => {
+		if (targetLane && activeLane !== "all") {
+			setActiveLane(targetLane);
+		}
 		setMode("vs");
 		setSelectedSlug(targetSlug);
 	};
 
 	const jumpToMyHero = (heroSlug: string) => {
-		const isCounterInLane = reverseEntries.some(
+		const isCounterInScope = reverseEntries.some(
 			(e) => e.hero.slug === heroSlug
 		);
-		if (isCounterInLane) {
+		if (isCounterInScope) {
 			setMode("my");
 			setSelectedSlug(heroSlug);
 			return;
@@ -214,18 +270,26 @@ export function CounterExplorer({
 
 	const normalizedQuery = normalizeVietnamese(search);
 
-	const filteredTargets = useMemo<LaneMatchup[]>(() => {
+	const filteredTargetGroups = useMemo<TargetHeroGroup[]>(() => {
+		if (!normalizedQuery) return targetGroups;
+		return targetGroups.filter(
+			(g) =>
+				normalizeVietnamese(g.target.name).includes(normalizedQuery) ||
+				g.target.slug.includes(normalizedQuery)
+		);
+	}, [targetGroups, normalizedQuery]);
+
+	const filteredSheetMatchups = useMemo<LaneMatchup[]>(() => {
 		if (!normalizedQuery) return laneMatchups;
 		return laneMatchups.filter(
 			(m) =>
 				normalizeVietnamese(m.target.name).includes(normalizedQuery) ||
 				m.target.slug.includes(normalizedQuery) ||
-				(mode === "sheet" &&
-					m.counters.some((c) =>
-						normalizeVietnamese(c.hero.name).includes(normalizedQuery)
-					))
+				m.counters.some((c) =>
+					normalizeVietnamese(c.hero.name).includes(normalizedQuery)
+				)
 		);
-	}, [laneMatchups, normalizedQuery, mode]);
+	}, [laneMatchups, normalizedQuery]);
 
 	const filteredReverse = useMemo<ReverseCounterEntry[]>(() => {
 		if (!normalizedQuery) return reverseEntries;
@@ -236,13 +300,13 @@ export function CounterExplorer({
 		);
 	}, [reverseEntries, normalizedQuery]);
 
-	const activeMatchup = useMemo<LaneMatchup | null>(() => {
+	const activeTargetGroup = useMemo<TargetHeroGroup | null>(() => {
 		return (
-			laneMatchups.find((m) => m.target.slug === selectedSlug) ??
-			laneMatchups[0] ??
+			targetGroups.find((g) => g.target.slug === selectedSlug) ??
+			targetGroups[0] ??
 			null
 		);
-	}, [laneMatchups, selectedSlug]);
+	}, [targetGroups, selectedSlug]);
 
 	const activeReverse = useMemo<ReverseCounterEntry | null>(() => {
 		return (
@@ -252,12 +316,9 @@ export function CounterExplorer({
 		);
 	}, [reverseEntries, selectedSlug]);
 
-	const myHeroWeaknesses = useMemo<LaneMatchup | null>(() => {
-		if (!activeReverse) return null;
-		return (
-			laneMatchups.find((m) => m.target.slug === activeReverse.hero.slug) ??
-			null
-		);
+	const myHeroWeaknessesList = useMemo<LaneMatchup[]>(() => {
+		if (!activeReverse) return [];
+		return laneMatchups.filter((m) => m.target.slug === activeReverse.hero.slug);
 	}, [laneMatchups, activeReverse]);
 
 	const handleCopyShareLink = async () => {
@@ -271,14 +332,27 @@ export function CounterExplorer({
 	};
 
 	const activeLaneMeta =
-		LANE_META.find((l) => l.id === activeLane) ?? LANE_META[0];
+		activeLane === "all"
+			? {
+					id: "all" as const,
+					label: "Tất cả",
+					shortLabel: "Tất cả",
+					subtitle: "Toàn bộ 5 vị trí đường trên bản đồ",
+				}
+			: (LANE_META.find((l) => l.id === activeLane) ?? LANE_META[0]);
+
+	const totalLaneSuggestions = useMemo(
+		() => laneMatchups.reduce((sum, m) => sum + m.counters.length, 0),
+		[laneMatchups]
+	);
 
 	return (
 		<>
 			{/* Emerald Liquid Glass Hero + Lane Switcher */}
-			<section className="liquid-emerald-stage text-[var(--ink-on-brand)] pt-3 pb-7 md:pb-8">
-				<div className="liquid-emerald-orbs" aria-hidden="true" />
-
+			<LiquidEmeraldStage
+				as="section"
+				className="text-[var(--ink-on-brand)] pt-3 pb-7 md:pb-8"
+			>
 				{/* Cross-section Floating Glass Pill Bar */}
 				<div className="relative z-10 max-w-[1140px] mx-auto px-4 mb-5 flex justify-center">
 					<nav
@@ -306,39 +380,48 @@ export function CounterExplorer({
 					</nav>
 				</div>
 
-				{/* Compact Title + 5-Lane Switcher */}
+				{/* Unified Logo + Title + 5-Lane Switcher with "Tất cả" */}
 				<div className="relative z-10 max-w-[1140px] mx-auto px-4 flex flex-col items-center text-center">
-					<div className="flex items-center gap-3 mb-2">
-						{catalog.siteLogoUrl ? (
-							<div className="liquid-glass-crest w-10 h-10 rounded-xl p-1 flex items-center justify-center shrink-0 overflow-hidden">
-								<img
-									src={catalog.siteLogoUrl}
-									alt="AOV Wiki"
-									width={32}
-									height={32}
-									className="w-8 h-8 object-contain"
-								/>
-							</div>
-						) : (
-							<div className="liquid-glass-crest w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-								<BrandCrestIcon className="w-5 h-5 text-white" />
-							</div>
-						)}
-						<h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+					<div className="flex items-center justify-center gap-3.5 sm:gap-4 mb-3">
+						<BrandLogo src={catalog.siteLogoUrl} alt="Logo AOV WIKI" />
+						<h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(6,36,18,0.28)] text-left">
 							Khắc chế tướng theo đường
 						</h1>
 					</div>
 
 					<p className="text-sm text-[var(--ink-on-brand-muted)] max-w-[600px] mb-5">
-						Chọn vị trí và tướng đối thủ để tìm ra các phương án khắc chế tối ưu nhất theo từng mức ưu tiên sao.
+						Chọn vị trí và tướng đối thủ để tìm các phương án khắc chế tối ưu nhất theo từng mức ưu tiên sao.
 					</p>
 
-					{/* 5-Lane Switcher */}
+					{/* Lane Switcher ("Tất cả" + 5 Lanes) */}
 					<div
 						role="tablist"
 						aria-label="Chọn vị trí đường"
 						className="liquid-glass-nav inline-flex max-w-full items-center gap-1 p-1 rounded-full overflow-x-auto no-scrollbar"
 					>
+						<button
+							type="button"
+							role="tab"
+							aria-selected={activeLane === "all"}
+							onClick={() => handleLaneChange("all")}
+							className={`h-9 px-3.5 rounded-full inline-flex items-center gap-2 text-xs sm:text-sm shrink-0 transition-all cursor-pointer ${
+								activeLane === "all"
+									? "liquid-glass-tab-active font-semibold text-white"
+									: "font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12"
+							}`}
+						>
+							<span>Tất cả</span>
+							<span
+								className={`text-xs px-1.5 py-0.5 rounded-full tabular-nums ${
+									activeLane === "all"
+										? "bg-white/20 text-white"
+										: "bg-black/15 text-[var(--ink-on-brand-muted)]"
+								}`}
+							>
+								{allUniqueTargetCount}
+							</span>
+						</button>
+
 						{LANE_META.map((lane) => {
 							const isSelected = lane.id === activeLane;
 							const count = catalog.lanes[lane.id]?.length ?? 0;
@@ -349,17 +432,19 @@ export function CounterExplorer({
 									role="tab"
 									aria-selected={isSelected}
 									onClick={() => handleLaneChange(lane.id)}
-									className={`h-9 px-3.5 rounded-full inline-flex items-center gap-2 text-xs sm:text-sm shrink-0 transition-all cursor-pointer ${isSelected
+									className={`h-9 px-3.5 rounded-full inline-flex items-center gap-2 text-xs sm:text-sm shrink-0 transition-all cursor-pointer ${
+										isSelected
 											? "liquid-glass-tab-active font-semibold text-white"
 											: "font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12"
-										}`}
+									}`}
 								>
 									<span>{lane.label}</span>
 									<span
-										className={`text-xs px-1.5 py-0.5 rounded-full tabular-nums ${isSelected
+										className={`text-xs px-1.5 py-0.5 rounded-full tabular-nums ${
+											isSelected
 												? "bg-white/20 text-white"
 												: "bg-black/15 text-[var(--ink-on-brand-muted)]"
-											}`}
+										}`}
 									>
 										{count}
 									</span>
@@ -368,7 +453,7 @@ export function CounterExplorer({
 						})}
 					</div>
 				</div>
-			</section>
+			</LiquidEmeraldStage>
 
 			{/* Workspace Container */}
 			<main className="max-w-[1140px] mx-auto px-4 py-5 sm:py-6 flex-1 w-full">
@@ -384,10 +469,11 @@ export function CounterExplorer({
 							role="tab"
 							aria-selected={mode === "vs"}
 							onClick={() => handleModeChange("vs")}
-							className={`h-8 px-2 sm:px-3 rounded-md inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${mode === "vs"
+							className={`h-8 px-2 sm:px-3 rounded-md inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+								mode === "vs"
 									? "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-xs"
 									: "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-								}`}
+							}`}
 						>
 							<SwapIcon className="w-3.5 h-3.5 text-[var(--brand-ink)] shrink-0" />
 							<span>vs Đối thủ</span>
@@ -397,10 +483,11 @@ export function CounterExplorer({
 							role="tab"
 							aria-selected={mode === "my"}
 							onClick={() => handleModeChange("my")}
-							className={`h-8 px-2 sm:px-3 rounded-md inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${mode === "my"
+							className={`h-8 px-2 sm:px-3 rounded-md inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+								mode === "my"
 									? "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-xs"
 									: "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-								}`}
+							}`}
 						>
 							<StarIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" filled />
 							<span>Tướng bạn</span>
@@ -410,10 +497,11 @@ export function CounterExplorer({
 							role="tab"
 							aria-selected={mode === "sheet"}
 							onClick={() => handleModeChange("sheet")}
-							className={`h-8 px-2 sm:px-3 rounded-md inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${mode === "sheet"
+							className={`h-8 px-2 sm:px-3 rounded-md inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+								mode === "sheet"
 									? "bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-xs"
 									: "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-								}`}
+							}`}
 						>
 							<GridIcon className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
 							<span>Tổng hợp</span>
@@ -482,11 +570,11 @@ export function CounterExplorer({
 									</p>
 								</div>
 								<span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-secondary)] tabular-nums shrink-0">
-									{filteredTargets.length} tướng
+									{filteredTargetGroups.length} tướng
 								</span>
 							</div>
 
-							{filteredTargets.length === 0 ? (
+							{filteredTargetGroups.length === 0 ? (
 								<div className="py-10 text-center">
 									<p className="text-sm font-medium text-[var(--ink-secondary)] mb-2">
 										Không tìm thấy tướng khớp &ldquo;{search}&rdquo; ở {activeLaneMeta.label}.
@@ -501,34 +589,37 @@ export function CounterExplorer({
 								</div>
 							) : (
 								<div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-4 gap-2">
-									{filteredTargets.map((m) => {
-										const isSelected = activeMatchup?.target.slug === m.target.slug;
+									{filteredTargetGroups.map((group) => {
+										const isSelected =
+											activeTargetGroup?.target.slug === group.target.slug;
 										return (
 											<button
-												key={m.target.slug}
+												key={group.target.slug}
 												type="button"
-												onClick={() => setSelectedSlug(m.target.slug)}
+												onClick={() => setSelectedSlug(group.target.slug)}
 												aria-pressed={isSelected}
-												className={`group p-2 rounded-lg flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer ${isSelected
+												className={`group p-2 rounded-lg flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer ${
+													isSelected
 														? "bg-[var(--brand-soft)] ring-2 ring-[var(--brand-600)]"
 														: "bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)]"
-													}`}
+												}`}
 											>
 												<img
-													src={m.target.iconUrl}
-													alt={m.target.name}
+													src={group.target.iconUrl}
+													alt={group.target.name}
 													width={48}
 													height={48}
 													loading="lazy"
 													className="w-12 h-12 rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
 												/>
 												<span
-													className={`text-xs leading-tight line-clamp-2 ${isSelected
+													className={`text-xs leading-tight line-clamp-2 ${
+														isSelected
 															? "font-bold text-[var(--brand-ink)]"
 															: "font-medium text-[var(--ink-primary)]"
-														}`}
+													}`}
 												>
-													{m.target.name}
+													{group.target.name}
 												</span>
 											</button>
 										);
@@ -539,13 +630,13 @@ export function CounterExplorer({
 
 						{/* Right Counter Recommendations (~58%) */}
 						<section className="lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5">
-							{activeMatchup ? (
+							{activeTargetGroup ? (
 								<>
 									<div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[var(--border-default)]">
 										<div className="flex items-center gap-3.5 min-w-0">
 											<img
-												src={activeMatchup.target.iconUrl}
-												alt={activeMatchup.target.name}
+												src={activeTargetGroup.target.iconUrl}
+												alt={activeTargetGroup.target.name}
 												width={64}
 												height={64}
 												className="w-16 h-16 rounded-xl object-cover bg-[var(--surface-subtle)] shrink-0"
@@ -553,68 +644,90 @@ export function CounterExplorer({
 											<div className="min-w-0">
 												<div className="flex flex-wrap items-center gap-2">
 													<h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
-														Khắc chế {activeMatchup.target.name}
+														Khắc chế {activeTargetGroup.target.name}
 													</h2>
-													<span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)]">
-														{LANE_LABELS[activeLane]}
-													</span>
+													{activeTargetGroup.matchups.map((m) => (
+														<span
+															key={m.lane}
+															className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)]"
+														>
+															{LANE_LABELS[m.lane]}
+														</span>
+													))}
 												</div>
 												<p className="text-xs sm:text-sm text-[var(--ink-secondary)] mt-0.5">
-													Vai trò: {activeMatchup.target.roleLabel} · {activeMatchup.counters.length} phương án khắc chế ưu tiên bên dưới
+													Vai trò: {activeTargetGroup.target.roleLabel} ·{" "}
+													{activeTargetGroup.matchups.reduce(
+														(sum, m) => sum + m.counters.length,
+														0
+													)}{" "}
+													phương án khắc chế ưu tiên bên dưới
 												</p>
 											</div>
 										</div>
 									</div>
 
-									<div className="space-y-2.5">
-										{activeMatchup.counters.map((pick, index) => {
-											const meta = PRIORITY_META[pick.priority];
-											return (
-												<div
-													key={pick.hero.slug}
-													className="p-3 sm:p-3.5 rounded-lg bg-[var(--surface-subtle)] flex items-center justify-between gap-3"
-												>
-													<div className="flex items-center gap-3 min-w-0">
-														<span className="w-6 text-center text-sm font-extrabold tabular-nums text-[var(--ink-muted)] shrink-0">
-															#{index + 1}
+									<div className="space-y-5">
+										{activeTargetGroup.matchups.map((matchup) => (
+											<div key={matchup.lane} className="space-y-2.5">
+												{activeTargetGroup.matchups.length > 1 && (
+													<div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-secondary)]">
+														<span>Vị trí: {LANE_LABELS[matchup.lane]}</span>
+														<span className="tabular-nums text-[var(--ink-muted)]">
+															{matchup.counters.length} lựa chọn
 														</span>
-														<img
-															src={pick.hero.iconUrl}
-															alt={pick.hero.name}
-															width={52}
-															height={52}
-															className="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
-														/>
-														<div className="min-w-0">
-															<div className="flex flex-wrap items-center gap-2">
-																<span className="text-sm sm:text-base font-bold text-[var(--ink-primary)] truncate">
-																	{pick.hero.name}
-																</span>
-																<span
-																	className={`text-xs font-semibold px-2 py-0.5 rounded-full ${meta.badgeClass}`}
-																>
-																	{meta.label}
-																</span>
-															</div>
-															<p className="text-xs text-[var(--ink-secondary)] mt-0.5 line-clamp-1">
-																{pick.note ?? meta.desc}
-															</p>
-														</div>
 													</div>
-
-													<div className="flex flex-col items-end gap-1.5 shrink-0">
-														<PriorityStars priority={pick.priority} />
-														<button
-															type="button"
-															onClick={() => jumpToMyHero(pick.hero.slug)}
-															className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
+												)}
+												{matchup.counters.map((pick, index) => {
+													const meta = PRIORITY_META[pick.priority];
+													return (
+														<div
+															key={`${matchup.lane}:${pick.hero.slug}`}
+															className="p-3 sm:p-3.5 rounded-lg bg-[var(--surface-subtle)] flex items-center justify-between gap-3"
 														>
-															Xem kèo {pick.hero.name}
-														</button>
-													</div>
-												</div>
-											);
-										})}
+															<div className="flex items-center gap-3 min-w-0">
+																<span className="w-6 text-center text-sm font-extrabold tabular-nums text-[var(--ink-muted)] shrink-0">
+																	#{index + 1}
+																</span>
+																<img
+																	src={pick.hero.iconUrl}
+																	alt={pick.hero.name}
+																	width={52}
+																	height={52}
+																	className="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
+																/>
+																<div className="min-w-0">
+																	<div className="flex flex-wrap items-center gap-2">
+																		<span className="text-sm sm:text-base font-bold text-[var(--ink-primary)] truncate">
+																			{pick.hero.name}
+																		</span>
+																		<span
+																			className={`text-xs font-semibold px-2 py-0.5 rounded-full ${meta.badgeClass}`}
+																		>
+																			{meta.label}
+																		</span>
+																	</div>
+																	<p className="text-xs text-[var(--ink-secondary)] mt-0.5 line-clamp-1">
+																		{pick.note ?? meta.desc}
+																	</p>
+																</div>
+															</div>
+
+															<div className="flex flex-col items-end gap-1.5 shrink-0">
+																<PriorityStars priority={pick.priority} />
+																<button
+																	type="button"
+																	onClick={() => jumpToMyHero(pick.hero.slug)}
+																	className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
+																>
+																	Xem kèo {pick.hero.name}
+																</button>
+															</div>
+														</div>
+													);
+												})}
+											</div>
+										))}
 									</div>
 								</>
 							) : null}
@@ -665,10 +778,11 @@ export function CounterExplorer({
 												type="button"
 												onClick={() => setSelectedSlug(entry.hero.slug)}
 												aria-pressed={isSelected}
-												className={`p-2 rounded-lg flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer ${isSelected
+												className={`p-2 rounded-lg flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer ${
+													isSelected
 														? "bg-[var(--brand-soft)] ring-2 ring-[var(--brand-600)]"
 														: "bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)]"
-													}`}
+												}`}
 											>
 												<img
 													src={entry.hero.iconUrl}
@@ -679,10 +793,11 @@ export function CounterExplorer({
 													className="w-12 h-12 rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
 												/>
 												<span
-													className={`text-xs leading-tight line-clamp-2 ${isSelected
+													className={`text-xs leading-tight line-clamp-2 ${
+														isSelected
 															? "font-bold text-[var(--brand-ink)]"
 															: "font-medium text-[var(--ink-primary)]"
-														}`}
+													}`}
 												>
 													{entry.hero.name}
 												</span>
@@ -712,11 +827,14 @@ export function CounterExplorer({
 														{activeReverse.hero.name} khắc chế được
 													</h2>
 													<span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)] tabular-nums">
-														{activeReverse.beats.length} kèo tại {LANE_LABELS[activeLane]}
+														{activeReverse.beats.length} kèo ·{" "}
+														{activeLane === "all"
+															? "Tất cả đường"
+															: LANE_LABELS[activeLane]}
 													</span>
 												</div>
 												<p className="text-xs sm:text-sm text-[var(--ink-secondary)] mt-0.5">
-													Vai trò: {activeReverse.hero.roleLabel} · Chọn kèo bất kỳ để xem trọn 3 phương án khắc chế
+													Vai trò: {activeReverse.hero.roleLabel} · Chọn kèo bất kỳ để xem trọn phương án khắc chế
 												</p>
 											</div>
 										</div>
@@ -727,9 +845,9 @@ export function CounterExplorer({
 											const meta = PRIORITY_META[item.priority];
 											return (
 												<button
-													key={item.target.slug}
+													key={`${item.lane}:${item.target.slug}`}
 													type="button"
-													onClick={() => jumpToEnemy(item.target.slug)}
+													onClick={() => jumpToEnemy(item.target.slug, item.lane)}
 													className="p-3 rounded-lg bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
 												>
 													<div className="flex items-center gap-3 min-w-0">
@@ -744,8 +862,10 @@ export function CounterExplorer({
 															<div className="text-sm font-bold text-[var(--ink-primary)] truncate">
 																{item.target.name}
 															</div>
-															<div className="text-xs text-[var(--ink-secondary)]">
-																{meta.label}
+															<div className="text-xs text-[var(--ink-secondary)] truncate">
+																{activeLane === "all"
+																	? `${LANE_SHORT_LABELS[item.lane]} · ${meta.label}`
+																	: meta.label}
 															</div>
 														</div>
 													</div>
@@ -755,9 +875,9 @@ export function CounterExplorer({
 										})}
 									</div>
 
-									{myHeroWeaknesses && (
-										<div className="pt-4 border-t border-[var(--border-default)]">
-											<div className="flex items-center justify-between gap-2 mb-2.5">
+									{myHeroWeaknessesList.length > 0 && (
+										<div className="pt-4 border-t border-[var(--border-default)] space-y-3">
+											<div className="flex items-center justify-between gap-2">
 												<h3 className="text-xs font-bold text-[var(--ink-secondary)]">
 													Lưu ý: Khi bị đối phương nhắm tới {activeReverse.hero.name}, hãy dè chừng
 												</h3>
@@ -769,28 +889,37 @@ export function CounterExplorer({
 													Mở kèo chi tiết
 												</button>
 											</div>
-											<div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-												{myHeroWeaknesses.counters.map((pick) => (
-													<div
-														key={pick.hero.slug}
-														className="p-2.5 rounded-lg bg-[var(--surface-subtle)] flex items-center gap-2.5"
-													>
-														<img
-															src={pick.hero.iconUrl}
-															alt={pick.hero.name}
-															width={36}
-															height={36}
-															className="w-9 h-9 rounded-md object-cover shrink-0"
-														/>
-														<div className="min-w-0">
-															<div className="text-xs font-bold text-[var(--ink-primary)] truncate">
-																{pick.hero.name}
-															</div>
-															<PriorityStars priority={pick.priority} />
+											{myHeroWeaknessesList.map((weakness) => (
+												<div key={weakness.lane} className="space-y-1.5">
+													{myHeroWeaknessesList.length > 1 && (
+														<div className="text-xs font-medium text-[var(--ink-muted)]">
+															{LANE_LABELS[weakness.lane]}
 														</div>
+													)}
+													<div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+														{weakness.counters.map((pick) => (
+															<div
+																key={`${weakness.lane}:${pick.hero.slug}`}
+																className="p-2.5 rounded-lg bg-[var(--surface-subtle)] flex items-center gap-2.5"
+															>
+																<img
+																	src={pick.hero.iconUrl}
+																	alt={pick.hero.name}
+																	width={36}
+																	height={36}
+																	className="w-9 h-9 rounded-md object-cover shrink-0"
+																/>
+																<div className="min-w-0">
+																	<div className="text-xs font-bold text-[var(--ink-primary)] truncate">
+																		{pick.hero.name}
+																	</div>
+																	<PriorityStars priority={pick.priority} />
+																</div>
+															</div>
+														))}
 													</div>
-												))}
-											</div>
+												</div>
+											))}
 										</div>
 									)}
 								</>
@@ -802,7 +931,7 @@ export function CounterExplorer({
 				{/* Mode 3: Bảng tổng hợp (Cheat-sheet) */}
 				{mode === "sheet" && (
 					<section aria-label={`Bảng tổng hợp ${activeLaneMeta.label}`}>
-						{filteredTargets.length === 0 ? (
+						{filteredSheetMatchups.length === 0 ? (
 							<div className="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] py-12 text-center">
 								<p className="text-sm font-medium text-[var(--ink-secondary)] mb-2">
 									Không tìm thấy kèo đấu khớp &ldquo;{search}&rdquo; ở {activeLaneMeta.label}.
@@ -817,11 +946,11 @@ export function CounterExplorer({
 							</div>
 						) : (
 							<div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-								{filteredTargets.map((m) => (
+								{filteredSheetMatchups.map((m) => (
 									<button
-										key={m.target.slug}
+										key={`${m.lane}:${m.target.slug}`}
 										type="button"
-										onClick={() => jumpToEnemy(m.target.slug)}
+										onClick={() => jumpToEnemy(m.target.slug, m.lane)}
 										className="bg-[var(--surface-card)] border border-[var(--border-default)] hover:border-[var(--brand-600)] rounded-[10px] p-3.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
 									>
 										{/* Enemy Target */}
@@ -838,17 +967,19 @@ export function CounterExplorer({
 												<div className="text-sm font-bold text-[var(--ink-primary)] truncate">
 													{m.target.name}
 												</div>
-												<div className="text-xs text-[var(--ink-muted)]">
-													Đối thủ
+												<div className="text-xs text-[var(--ink-muted)] truncate">
+													{activeLane === "all"
+														? LANE_SHORT_LABELS[m.lane]
+														: "Đối thủ"}
 												</div>
 											</div>
 										</div>
 
-										{/* 3 Counter Heroes */}
+										{/* Counter Heroes */}
 										<div className="grid grid-cols-3 gap-2 flex-1 min-w-0">
 											{m.counters.map((pick) => (
 												<div
-													key={pick.hero.slug}
+													key={`${m.lane}:${m.target.slug}:${pick.hero.slug}`}
 													className="flex flex-col items-center text-center gap-1 min-w-0"
 												>
 													<img
@@ -893,7 +1024,9 @@ export function CounterExplorer({
 						</span>
 					</div>
 					<span className="text-[var(--ink-muted)] tabular-nums">
-						{activeLaneMeta.label}: {laneMatchups.length} tướng · {laneMatchups.reduce((sum, m) => sum + m.counters.length, 0)} gợi ý khắc chế
+						{activeLaneMeta.label}:{" "}
+						{activeLane === "all" ? allUniqueTargetCount : laneMatchups.length}{" "}
+						tướng · {totalLaneSuggestions} gợi ý khắc chế
 					</span>
 				</div>
 			</main>
