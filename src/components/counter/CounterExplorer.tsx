@@ -148,6 +148,19 @@ export function CounterExplorer({
 	);
 
 	const hasHydrated = useRef(false);
+	const detailRef = useRef<HTMLElement>(null);
+
+	const scrollToDetailOnMobile = () => {
+		if (typeof window === "undefined" || window.innerWidth >= 1024) return;
+		window.requestAnimationFrame(() => {
+			detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+		});
+	};
+
+	const handleSelectHero = (slug: string) => {
+		setSelectedSlug(slug);
+		scrollToDetailOnMobile();
+	};
 
 	useEffect(() => {
 		if (!hasHydrated.current) {
@@ -185,17 +198,20 @@ export function CounterExplorer({
 		}
 		setMode("vs");
 		setSelectedSlug(targetSlug);
+		scrollToDetailOnMobile();
 	};
 
 	const jumpToMyHero = (heroSlug: string) => {
 		if (reverseEntries.some((e) => e.hero.slug === heroSlug)) {
 			setMode("my");
 			setSelectedSlug(heroSlug);
+			scrollToDetailOnMobile();
 			return;
 		}
 		if (laneMatchups.some((m) => m.target.slug === heroSlug)) {
 			setMode("vs");
 			setSelectedSlug(heroSlug);
+			scrollToDetailOnMobile();
 		}
 	};
 
@@ -492,11 +508,14 @@ export function CounterExplorer({
 									heroes={filteredTargetHeroes}
 									selectedSlug={activeTargetGroup?.target.slug}
 									emptyMessage={`Không tìm thấy tướng khớp "${search}" ở ${activeLaneMeta.label}.`}
-									onSelect={setSelectedSlug}
+									onSelect={handleSelectHero}
 									onResetSearch={() => setSearch("")}
 								/>
 
-								<section className="lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5">
+								<section
+									ref={detailRef}
+									className="order-1 lg:order-2 lg:sticky lg:top-4 scroll-mt-4 lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5"
+								>
 									{activeTargetGroup ? (
 										<>
 											<div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[var(--border-default)]">
@@ -611,11 +630,14 @@ export function CounterExplorer({
 									heroes={filteredReverse.map((entry) => entry.hero)}
 									selectedSlug={activeReverse?.hero.slug}
 									emptyMessage={`Không tìm thấy tướng khớp "${search}".`}
-									onSelect={setSelectedSlug}
+									onSelect={handleSelectHero}
 									onResetSearch={() => setSearch("")}
 								/>
 
-								<section className="lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5 space-y-5">
+								<section
+									ref={detailRef}
+									className="order-1 lg:order-2 lg:sticky lg:top-4 scroll-mt-4 lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5 space-y-5"
+								>
 									{activeReverse ? (
 										<>
 											<div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-default)]">
