@@ -17,7 +17,7 @@ export interface CounterCatalog {
 interface RawHeroRow {
 	slug: string;
 	name: string;
-	role: string;
+	role: string | null;
 	icon_path: string;
 }
 
@@ -39,14 +39,15 @@ function isValidLane(value: string): value is AovLane {
 function toCounterHero(
 	slug: string,
 	name: string,
-	role: string,
+	role: string | null,
 	iconPath: string
 ): CounterHeroInfo {
+	const normalizedRole = role ?? "";
 	return {
 		slug,
 		name,
-		role,
-		roleLabel: ROLE_LABELS[role] ?? role,
+		role: normalizedRole,
+		roleLabel: ROLE_LABELS[normalizedRole] ?? (normalizedRole || "Tướng"),
 		iconUrl: buildR2Url(iconPath),
 	};
 }
@@ -72,17 +73,19 @@ export async function loadHeroCounters(): Promise<CounterCatalog> {
 			supabase
 				.from("heroes")
 				.select("slug, name, role, icon_path")
-				.eq("is_active", true),
+				.order("id", { ascending: true })
+				.limit(500),
 			supabase
 				.from("hero_counters")
 				.select(
 					"lane, target_hero_slug, counter_hero_slug, priority, sort_order, note"
 				)
 				.order("priority", { ascending: false })
-				.order("sort_order", { ascending: true }),
+				.order("sort_order", { ascending: true })
+				.limit(2000),
 			supabase
 				.from("site_assets")
-				.select("key, storage_path")
+				.select("key, icon_path")
 				.eq("key", "site_logo")
 				.maybeSingle(),
 		]);
@@ -96,8 +99,8 @@ export async function loadHeroCounters(): Promise<CounterCatalog> {
 			}
 		}
 
-		if (assetsRes.data?.storage_path) {
-			siteLogoUrl = buildR2Url(assetsRes.data.storage_path);
+		if (assetsRes.data?.icon_path) {
+			siteLogoUrl = buildR2Url(assetsRes.data.icon_path);
 		}
 
 		if (!countersRes.error && countersRes.data && countersRes.data.length > 0) {

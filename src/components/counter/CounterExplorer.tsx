@@ -560,7 +560,7 @@ export function CounterExplorer({
 													</span>
 												</div>
 												<p className="text-xs sm:text-sm text-[var(--ink-secondary)] mt-0.5">
-													Vai trò: {activeMatchup.target.roleLabel} · Chọn 1 trong 3 tướng ưu tiên bên dưới
+													Vai trò: {activeMatchup.target.roleLabel} · {activeMatchup.counters.length} phương án khắc chế ưu tiên bên dưới
 												</p>
 											</div>
 										</div>
@@ -893,7 +893,7 @@ export function CounterExplorer({
 						</span>
 					</div>
 					<span className="text-[var(--ink-muted)] tabular-nums">
-						{activeLaneMeta.label}: {laneMatchups.length} tướng · {laneMatchups.length * 3} gợi ý khắc chế
+						{activeLaneMeta.label}: {laneMatchups.length} tướng · {laneMatchups.reduce((sum, m) => sum + m.counters.length, 0)} gợi ý khắc chế
 					</span>
 				</div>
 			</main>
