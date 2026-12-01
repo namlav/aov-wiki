@@ -138,6 +138,15 @@ a {
 	background: var(--brand-600);
 }
 
+.no-scrollbar {
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
+}
+
 @keyframes panelReveal {
 	from {
 		opacity: 0;

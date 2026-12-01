@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
 	ChevronDownIcon,
@@ -122,6 +123,12 @@ export function LiquidHero({
 							</button>
 						);
 					})}
+					<Link
+						href="/counter"
+						className="h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12 transition-all"
+					>
+						Khắc chế
+					</Link>
 				</nav>
 			</div>
 

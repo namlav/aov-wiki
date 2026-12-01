@@ -207,3 +207,83 @@ export function PlatformIcon({
 			);
 	}
 }
+
+export function StarIcon({
+	className = "w-4 h-4",
+	filled = true,
+}: IconProps & { filled?: boolean }) {
+	return (
+		<svg
+			viewBox="0 0 20 20"
+			fill={filled ? "currentColor" : "none"}
+			stroke="currentColor"
+			strokeWidth="1.5"
+			className={className}
+			aria-hidden="true"
+		>
+			<path
+				strokeLinejoin="round"
+				d="M10 2.5l2.31 4.68 5.17.75-3.74 3.64.88 5.15L10 14.29l-4.62 2.43.88-5.15L2.52 7.93l5.17-.75L10 2.5z"
+			/>
+		</svg>
+	);
+}
+
+export function SwapIcon({ className = "w-4 h-4" }: IconProps) {
+	return (
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			className={className}
+			aria-hidden="true"
+		>
+			<path d="M16 3l4 4-4 4" />
+			<path d="M20 7H4" />
+			<path d="M8 21l-4-4 4-4" />
+			<path d="M4 17h16" />
+		</svg>
+	);
+}
+
+export function GridIcon({ className = "w-4 h-4" }: IconProps) {
+	return (
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			className={className}
+			aria-hidden="true"
+		>
+			<rect x="3" y="3" width="7" height="7" rx="1.5" />
+			<rect x="14" y="3" width="7" height="7" rx="1.5" />
+			<rect x="3" y="14" width="7" height="7" rx="1.5" />
+			<rect x="14" y="14" width="7" height="7" rx="1.5" />
+		</svg>
+	);
+}
+
+export function ShareIcon({ className = "w-4 h-4" }: IconProps) {
+	return (
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			className={className}
+			aria-hidden="true"
+		>
+			<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+			<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+		</svg>
+	);
+}
+
