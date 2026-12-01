@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CatalogBrowser } from "@/components/home/CatalogBrowser";
 import { ContactCard } from "@/components/home/ContactCard";
 import { DonateCard } from "@/components/home/DonateCard";
@@ -10,7 +10,6 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { NAMLAV_PROFILE } from "@/data/namlav-links";
 import {
-	CATEGORY_FILTERS,
 	normalizeVietnamese,
 	type AovCatalog,
 	type AovCategory,
@@ -18,7 +17,13 @@ import {
 	type BrandMedia,
 } from "@/lib/aov-taxonomy";
 
-export type { AovCatalog, AovCategory, AovEntry, BrandMedia };
+const VALID_CATEGORIES = new Set<AovCategory>([
+	"heroes",
+	"items",
+	"arcana",
+	"enchantment",
+	"spells",
+]);
 
 export function NamlavPortal({
 	catalog,
@@ -40,6 +45,15 @@ export function NamlavPortal({
 	const [selectedEntry, setSelectedEntry] = useState<AovEntry | null>(null);
 
 	const lookupRef = useRef<HTMLElement>(null);
+
+	useEffect(() => {
+		const cat = new URLSearchParams(window.location.search).get("cat");
+		if (cat && VALID_CATEGORIES.has(cat as AovCategory)) {
+			const category = cat as AovCategory;
+			setActiveNav(category);
+			setActiveTab(category);
+		}
+	}, []);
 
 	const allEntries = useMemo(
 		() => [
@@ -73,23 +87,11 @@ export function NamlavPortal({
 
 		return pool.filter((item) => {
 			if (!isSearching) {
-				if (subFilter !== "all") {
-					const itemGroup = (item.group ?? "").toLowerCase();
-					if (itemGroup) {
-						if (itemGroup !== subFilter) return false;
-					} else {
-						const filterLabel =
-							CATEGORY_FILTERS[activeTab]?.find((f) => f.value === subFilter)
-								?.label ?? "";
-						if (
-							filterLabel &&
-							!normalizeVietnamese(item.sub).includes(
-								normalizeVietnamese(filterLabel)
-							)
-						) {
-							return false;
-						}
-					}
+				if (
+					subFilter !== "all" &&
+					(item.group ?? "").toLowerCase() !== subFilter
+				) {
+					return false;
 				}
 				if (
 					activeTab === "arcana" &&

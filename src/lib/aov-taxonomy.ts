@@ -122,3 +122,75 @@ export function normalizeVietnamese(str: string): string {
 		.toLowerCase()
 		.trim();
 }
+
+export type AovLane = "top" | "jungle" | "mid" | "adc" | "support";
+
+export interface LaneMeta {
+	id: AovLane;
+	label: string;
+	shortLabel: string;
+	subtitle: string;
+}
+
+export const LANE_META: LaneMeta[] = [
+	{
+		id: "top",
+		label: "Đường Tà Thần",
+		shortLabel: "Top",
+		subtitle: "Solo đấu sĩ / mở giao tranh cánh",
+	},
+	{
+		id: "jungle",
+		label: "Rừng",
+		shortLabel: "Rừng",
+		subtitle: "Sát thủ / kiểm soát mục tiêu lớn",
+	},
+	{
+		id: "mid",
+		label: "Đường Giữa",
+		shortLabel: "Mid",
+		subtitle: "Pháp sư dọn lính & đảo gank",
+	},
+	{
+		id: "adc",
+		label: "Xạ Thủ",
+		shortLabel: "Xạ thủ",
+		subtitle: "Chủ lực sát thương đường Rồng",
+	},
+	{
+		id: "support",
+		label: "Trợ Thủ",
+		shortLabel: "Trợ thủ",
+		subtitle: "Mở giao tranh & bảo kê chủ lực",
+	},
+];
+
+export const LANE_LABELS: Record<AovLane, string> = {
+	top: "Đường Tà Thần",
+	jungle: "Rừng",
+	mid: "Đường Giữa",
+	adc: "Xạ Thủ",
+	support: "Trợ Thủ",
+};
+
+export interface CounterHeroInfo {
+	slug: string;
+	name: string;
+	role: string;
+	roleLabel: string;
+	iconUrl: string;
+}
+
+export interface CounterPick {
+	hero: CounterHeroInfo;
+	priority: 1 | 2 | 3;
+	sortOrder: number;
+	note: string | null;
+}
+
+export interface LaneMatchup {
+	lane: AovLane;
+	target: CounterHeroInfo;
+	counters: CounterPick[];
+}
+

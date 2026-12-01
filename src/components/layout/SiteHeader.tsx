@@ -1,9 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BrandCrestIcon, MoonIcon, SunIcon } from "@/components/Icons";
 
-export function SiteHeader() {
+interface SiteHeaderProps {
+	activeSection?: "wiki" | "counter";
+}
+
+export function SiteHeader({ activeSection = "wiki" }: SiteHeaderProps) {
 	const [theme, setTheme] = useState<"light" | "dark">("light");
 
 	useEffect(() => {
@@ -37,31 +42,45 @@ export function SiteHeader() {
 		<header>
 			<div className="bg-[var(--brand-950)] text-white">
 				<div className="max-w-[1140px] mx-auto px-4 h-10 flex items-center justify-between gap-4">
-					<div className="flex items-center gap-1 min-w-0">
-						<a
-							href="#top"
-							className="inline-flex items-center gap-2 pr-2.5 sm:pr-3 font-extrabold tracking-tight text-sm text-white hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+					<div className="flex items-center gap-0.5 sm:gap-1 min-w-0">
+						<Link
+							href={activeSection === "counter" ? "/" : "#top"}
+							className="inline-flex items-center gap-1.5 sm:gap-2 pr-2 sm:pr-3 font-extrabold tracking-tight text-sm text-white hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
 						>
 							<BrandCrestIcon className="w-5 h-5 text-[#4ade80] shrink-0" />
 							<span>NAMLAV</span>
-						</a>
+						</Link>
 
 						<nav
 							aria-label="Chuyển khu vực"
-							className="flex items-center h-10 text-xs font-medium overflow-x-auto"
+							className="flex items-center h-10 text-xs font-medium overflow-x-auto no-scrollbar"
 						>
-							<a
-								href="#lookup"
-								className="h-10 px-2.5 sm:px-3 inline-flex items-center bg-[var(--brand-600)] text-white font-semibold whitespace-nowrap shrink-0"
+							<Link
+								href={activeSection === "counter" ? "/" : "#lookup"}
+								className={`h-10 px-2 sm:px-3 inline-flex items-center whitespace-nowrap shrink-0 transition-colors ${
+									activeSection === "wiki"
+										? "bg-[var(--brand-600)] text-white font-semibold"
+										: "text-[#d2ebd9] hover:text-white hover:bg-[var(--brand-900)]"
+								}`}
 							>
 								Liên Quân
-							</a>
-							<a
-								href="#nhac"
-								className="h-10 px-2.5 sm:px-3 inline-flex items-center text-[#d2ebd9] hover:text-white hover:bg-[var(--brand-900)] transition-colors whitespace-nowrap shrink-0"
+							</Link>
+							<Link
+								href="/counter"
+								className={`h-10 px-2 sm:px-3 inline-flex items-center whitespace-nowrap shrink-0 transition-colors ${
+									activeSection === "counter"
+										? "bg-[var(--brand-600)] text-white font-semibold"
+										: "text-[#d2ebd9] hover:text-white hover:bg-[var(--brand-900)]"
+								}`}
+							>
+								Khắc chế
+							</Link>
+							<Link
+								href={activeSection === "counter" ? "/#nhac" : "#nhac"}
+								className="h-10 px-2 sm:px-3 inline-flex items-center text-[#d2ebd9] hover:text-white hover:bg-[var(--brand-900)] transition-colors whitespace-nowrap shrink-0"
 							>
 								Music
-							</a>
+							</Link>
 						</nav>
 					</div>
 

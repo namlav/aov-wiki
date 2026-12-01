@@ -59,10 +59,10 @@ public/images/*
 # data
 *.mjs
 *.sql
+!migrations/*.sql
 
 # design
 .impeccable/
-DESIGN.md
 PRODUCT.md
 
 .codegraph/

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
 	ChevronDownIcon,
@@ -8,6 +9,8 @@ import {
 	SearchIcon,
 } from "@/components/Icons";
 import { HERO_SHORTCUT_LINKS, NAMLAV_PROFILE } from "@/data/namlav-links";
+import { BrandLogo } from "@/components/layout/BrandLogo";
+import { LiquidEmeraldStage } from "@/components/layout/LiquidEmeraldStage";
 import {
 	CATEGORY_LABELS,
 	CATEGORY_META,
@@ -51,7 +54,6 @@ export function LiquidHero({
 }: LiquidHeroProps) {
 	const [searchOpen, setSearchOpen] = useState(false);
 	const searchBoxRef = useRef<HTMLDivElement>(null);
-	const liquidStageRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		function handleClickOutside(e: MouseEvent) {
@@ -66,27 +68,8 @@ export function LiquidHero({
 		return () => document.removeEventListener("mousedown", handleClickOutside);
 	}, []);
 
-	function handleLiquidPointerMove(e: React.PointerEvent<HTMLDivElement>) {
-		const el = liquidStageRef.current;
-		if (!el) return;
-		const rect = el.getBoundingClientRect();
-		const x = ((e.clientX - rect.left) / rect.width) * 100;
-		const y = ((e.clientY - rect.top) / rect.height) * 100;
-		el.style.setProperty("--mx", `${x.toFixed(1)}%`);
-		el.style.setProperty("--my", `${y.toFixed(1)}%`);
-	}
-
 	return (
-		<div
-			ref={liquidStageRef}
-			onPointerMove={handleLiquidPointerMove}
-			className="liquid-emerald-stage text-white border-b border-white/25"
-		>
-			<div className="liquid-emerald-orbs" aria-hidden="true">
-				<div className="liquid-emerald-orb liquid-emerald-orb-a" />
-				<div className="liquid-emerald-orb liquid-emerald-orb-b" />
-				<div className="liquid-emerald-caustic" />
-			</div>
+		<LiquidEmeraldStage className="text-white border-b border-white/25">
 
 			{/* Frosted Liquid Glass Category Navigation Bar */}
 			<div className="relative z-10 liquid-glass-nav">
@@ -122,6 +105,12 @@ export function LiquidHero({
 							</button>
 						);
 					})}
+					<Link
+						href="/counter"
+						className="h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12 transition-all"
+					>
+						Khắc chế
+					</Link>
 				</nav>
 			</div>
 
@@ -132,36 +121,7 @@ export function LiquidHero({
 			>
 				<div className="max-w-[1140px] mx-auto px-4 flex flex-col items-center text-center">
 					<div className="flex items-center justify-center gap-3.5 sm:gap-4 mb-5">
-						<div className="liquid-glass-crest relative w-[76px] h-[76px] sm:w-[86px] sm:h-[86px] rounded-[22px] shrink-0 flex items-center justify-center">
-							<svg
-								viewBox="0 0 88 88"
-								fill="none"
-								className="absolute inset-1 w-[calc(100%-8px)] h-[calc(100%-8px)] drop-shadow-[0_6px_14px_rgba(6,35,18,0.3)]"
-								aria-hidden="true"
-							>
-								<path
-									d="M44 4L55 17H77L68 38L74 52L44 82L14 52L20 38L11 17H33L44 4Z"
-									fill="#0B2416"
-									stroke="#E8F9EE"
-									strokeWidth="2.5"
-									strokeLinejoin="round"
-								/>
-								<path
-									d="M44 10L53 20H70L63 38L68 50L44 75L20 50L25 38L18 20H35L44 10Z"
-									fill="#148040"
-									stroke="#86EFAC"
-									strokeWidth="1.5"
-									strokeLinejoin="round"
-								/>
-							</svg>
-							<img
-								src={logoUrl}
-								alt="Logo AOV WIKI"
-								width={50}
-								height={50}
-								className="relative z-10 w-11 h-11 sm:w-[50px] sm:h-[50px] rounded-full object-cover ring-2 ring-white/95"
-							/>
-						</div>
+						<BrandLogo src={logoUrl} alt="Logo AOV WIKI" />
 						<h1 className="text-4xl sm:text-[46px] font-extrabold tracking-[-0.02em] leading-none text-white drop-shadow-[0_2px_14px_rgba(6,36,18,0.28)]">
 							{NAMLAV_PROFILE.name}
 						</h1>
@@ -326,6 +286,6 @@ export function LiquidHero({
 					</div>
 				</div>
 			</section>
-		</div>
+		</LiquidEmeraldStage>
 	);
 }

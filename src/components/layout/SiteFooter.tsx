@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BrandCrestIcon } from "@/components/Icons";
 import { CATEGORY_META, type AovCategory } from "@/lib/aov-taxonomy";
 
@@ -29,15 +30,21 @@ export function SiteFooter({ onSelectCategory }: SiteFooterProps) {
 								{cat.label}
 							</button>
 						) : (
-							<a
+							<Link
 								key={cat.id}
 								href={`/#lookup`}
 								className="hover:text-[var(--brand-600)] font-medium transition-colors"
 							>
 								{cat.label}
-							</a>
+							</Link>
 						)
 					)}
+					<Link
+						href="/counter"
+						className="hover:text-[var(--brand-600)] font-semibold text-[var(--brand-ink)] transition-colors"
+					>
+						Khắc chế
+					</Link>
 				</div>
 			</div>
 		</footer>
