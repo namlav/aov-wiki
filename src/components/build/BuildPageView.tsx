@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { HeroBuildCard } from "@/components/build/HeroBuildCard";
 import { CloseIcon, ExternalLinkIcon, SearchIcon } from "@/components/Icons";
+import { AovSectionNav } from "@/components/layout/AovSectionNav";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { LiquidEmeraldStage } from "@/components/layout/LiquidEmeraldStage";
 import {
-	CATEGORY_META,
 	LANE_LABELS,
 	normalizeVietnamese,
 } from "@/lib/aov-taxonomy";
@@ -42,38 +42,7 @@ export function BuildPageView({ data }: { data: HeroBuildPageData }) {
 				as="section"
 				className="text-[var(--ink-on-brand)] pt-3 pb-7 md:pb-8"
 			>
-				<div className="relative z-10 max-w-[1140px] mx-auto px-4 mb-5 flex justify-center">
-					<nav
-						aria-label="Danh mục AOV Wiki"
-						className="liquid-glass-nav inline-flex max-w-full items-center gap-1 p-1 rounded-full overflow-x-auto no-scrollbar"
-					>
-						<Link
-							href="/#lookup"
-							className="h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12 transition-all"
-						>
-							Tất cả
-						</Link>
-						{CATEGORY_META.map((cat) => (
-							<Link
-								key={cat.id}
-								href={`/?cat=${cat.id}#lookup`}
-								className={`h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 transition-all ${
-									cat.id === "heroes"
-										? "liquid-glass-tab-active font-semibold text-white"
-										: "font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12"
-								}`}
-							>
-								{cat.label}
-							</Link>
-						))}
-						<Link
-							href="/counter"
-							className="h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12 transition-all"
-						>
-							Khắc chế
-						</Link>
-					</nav>
-				</div>
+				<AovSectionNav activeItem="builds" />
 
 				<div className="relative z-10 max-w-[1140px] mx-auto px-4 flex flex-col items-center text-center">
 					<div className="flex items-center justify-center gap-3.5 sm:gap-4 mb-3">
@@ -176,10 +145,10 @@ export function BuildPageView({ data }: { data: HeroBuildPageData }) {
 					</Link>
 					<span aria-hidden="true">/</span>
 					<Link
-						href="/?cat=heroes#lookup"
+						href="/build"
 						className="hover:text-[var(--brand-ink)] font-medium"
 					>
-						Tướng
+						Builds
 					</Link>
 					<span aria-hidden="true">/</span>
 					<span className="font-semibold text-[var(--ink-primary)]">

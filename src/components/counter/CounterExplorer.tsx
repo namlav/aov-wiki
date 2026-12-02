@@ -22,11 +22,11 @@ import {
 	type TargetHeroGroup,
 } from "@/components/counter/CounterShared";
 import { CounterSheetView } from "@/components/counter/CounterSheetView";
+import { AovSectionNav } from "@/components/layout/AovSectionNav";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { LiquidEmeraldStage } from "@/components/layout/LiquidEmeraldStage";
 import {
 	type AovLane,
-	CATEGORY_META,
 	type LaneMatchup,
 	LANE_LABELS,
 	LANE_META,
@@ -311,32 +311,7 @@ export function CounterExplorer({
 				as="section"
 				className="text-[var(--ink-on-brand)] pt-3 pb-7 md:pb-8"
 			>
-				{/* Cross-section Floating Glass Pill Bar */}
-				<div className="relative z-10 max-w-[1140px] mx-auto px-4 mb-5 flex justify-center">
-					<nav
-						aria-label="Danh mục AOV Wiki"
-						className="liquid-glass-nav inline-flex max-w-full items-center gap-1 p-1 rounded-full overflow-x-auto no-scrollbar"
-					>
-						<Link
-							href="/#lookup"
-							className="h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12 transition-all"
-						>
-							Tất cả
-						</Link>
-						{CATEGORY_META.map((cat) => (
-							<Link
-								key={cat.id}
-								href={`/?cat=${cat.id}#lookup`}
-								className="h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12 transition-all"
-							>
-								{cat.label}
-							</Link>
-						))}
-						<span className="h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 liquid-glass-tab-active font-semibold text-white">
-							Khắc chế
-						</span>
-					</nav>
-				</div>
+				<AovSectionNav activeItem="counter" />
 
 				{/* Unified Logo + Title + Lane Switcher */}
 				<div className="relative z-10 max-w-[1140px] mx-auto px-4 flex flex-col items-center text-center">

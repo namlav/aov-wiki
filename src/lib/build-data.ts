@@ -32,7 +32,7 @@ const VALID_LANES = new Set<AovLane>([
 	"support",
 ]);
 
-interface CachedBuildDirectory {
+export interface CachedBuildDirectory {
 	allHeroes: HeroBuildSummary[];
 	buildsByHero: Record<string, HeroBuild[]>;
 	counterLanesByHero: Record<string, { lane: AovLane; counterCount: number }[]>;
@@ -95,6 +95,10 @@ const loadBuildDirectoryCached = unstable_cache(
 	["hero-build-catalog-v1"],
 	{ revalidate: 60 }
 );
+
+export async function loadBuildDirectory(): Promise<CachedBuildDirectory> {
+	return loadBuildDirectoryCached();
+}
 
 export async function loadHeroBuildPageData(
 	slug: string

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
 	ChevronDownIcon,
@@ -9,11 +8,11 @@ import {
 	SearchIcon,
 } from "@/components/Icons";
 import { HERO_SHORTCUT_LINKS, NAMLAV_PROFILE } from "@/data/namlav-links";
+import { AovSectionNav } from "@/components/layout/AovSectionNav";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { LiquidEmeraldStage } from "@/components/layout/LiquidEmeraldStage";
 import {
 	CATEGORY_LABELS,
-	CATEGORY_META,
 	type AovCatalog,
 	type AovCategory,
 	type AovEntry,
@@ -69,55 +68,17 @@ export function LiquidHero({
 	}, []);
 
 	return (
-		<LiquidEmeraldStage className="text-white border-b border-white/25">
-
-			{/* Frosted Liquid Glass Category Navigation Bar */}
-			<div className="relative z-10 liquid-glass-nav">
-				<nav
-					aria-label="Danh mục Liên Quân Mobile"
-					className="max-w-[1140px] mx-auto px-4 h-12 flex items-center gap-1 sm:gap-1.5 overflow-x-auto"
-				>
-					<a
-						href="#top"
-						onClick={onResetHome}
-						className={`h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 transition-all ${
-							activeNav === "home"
-								? "liquid-glass-tab-active font-semibold text-white"
-								: "font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12"
-						}`}
-					>
-						Trang chủ
-					</a>
-					{CATEGORY_META.map((cat) => {
-						const isCurrent = activeNav === cat.id;
-						return (
-							<button
-								key={cat.id}
-								type="button"
-								onClick={() => onSelectNavCategory(cat.id)}
-								className={`h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 transition-all cursor-pointer ${
-									isCurrent
-										? "liquid-glass-tab-active font-semibold text-white"
-										: "font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12"
-								}`}
-							>
-								{cat.label}
-							</button>
-						);
-					})}
-					<Link
-						href="/counter"
-						className="h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12 transition-all"
-					>
-						Khắc chế
-					</Link>
-				</nav>
-			</div>
+		<LiquidEmeraldStage className="text-white pt-3 pb-7 md:pb-8 border-b border-white/25">
+			<AovSectionNav
+				activeItem={activeNav === "home" ? "all" : activeNav}
+				onSelectAll={onResetHome}
+				onSelectCategory={onSelectNavCategory}
+			/>
 
 			{/* Centered Emerald Liquid Glass Hero */}
 			<section
 				aria-label="Tìm kiếm và liên kết chính thức AOV WIKI"
-				className="relative z-10 pt-6 pb-7 sm:pt-7 sm:pb-8"
+				className="relative z-10"
 			>
 				<div className="max-w-[1140px] mx-auto px-4 flex flex-col items-center text-center">
 					<div className="flex items-center justify-center gap-3.5 sm:gap-4 mb-5">
