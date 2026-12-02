@@ -7,6 +7,7 @@ export type AovCategory =
 
 export interface AovEntry {
 	id: string;
+	slug: string;
 	name: string;
 	category: AovCategory;
 	sub: string;
@@ -24,12 +25,12 @@ export interface BrandMedia {
 	donateQrUrl: string;
 }
 
-export interface FilterOption {
+interface FilterOption {
 	value: string;
 	label: string;
 }
 
-export const CDN_BASE = (
+const CDN_BASE = (
 	process.env.NEXT_PUBLIC_CDN_URL || "https://cdn.namlav.me"
 ).replace(/\/+$/, "");
 
@@ -125,7 +126,9 @@ export function normalizeVietnamese(str: string): string {
 
 export type AovLane = "top" | "jungle" | "mid" | "adc" | "support";
 
-export interface LaneMeta {
+export const LANE_IDS: AovLane[] = ["top", "jungle", "mid", "adc", "support"];
+
+interface LaneMeta {
 	id: AovLane;
 	label: string;
 	shortLabel: string;
@@ -173,7 +176,11 @@ export const LANE_LABELS: Record<AovLane, string> = {
 	support: "Trợ Thủ",
 };
 
-export interface CounterHeroInfo {
+export function isAovLane(value: string | null | undefined): value is AovLane {
+	return Boolean(value && value in LANE_LABELS);
+}
+
+export interface HeroSummary {
 	slug: string;
 	name: string;
 	role: string;
@@ -182,7 +189,7 @@ export interface CounterHeroInfo {
 }
 
 export interface CounterPick {
-	hero: CounterHeroInfo;
+	hero: HeroSummary;
 	priority: 1 | 2 | 3;
 	sortOrder: number;
 	note: string | null;
@@ -190,7 +197,60 @@ export interface CounterPick {
 
 export interface LaneMatchup {
 	lane: AovLane;
-	target: CounterHeroInfo;
+	target: HeroSummary;
 	counters: CounterPick[];
 }
+
+export interface BuildCatalogItem {
+	slug: string;
+	name: string;
+	sub: string;
+	iconUrl: string;
+}
+
+export interface BuildItemSlot {
+	slot: 1 | 2 | 3 | 4 | 5 | 6;
+	item: BuildCatalogItem;
+}
+
+export interface BuildEnchantmentSlot {
+	slug: string;
+	name: string;
+	faction: string;
+	factionLabel: string;
+	iconUrl: string;
+}
+
+export interface BuildArcanaSlot {
+	color: "red" | "purple" | "green" | "extra";
+	slug: string;
+	name: string;
+	tier: number;
+	count: number;
+	iconUrl: string;
+}
+
+export interface BuildSpellInfo {
+	slug: string;
+	name: string;
+	cooldown: number | null;
+	description: string | null;
+	iconUrl: string;
+}
+
+export interface HeroBuild {
+	id: string;
+	heroSlug: string;
+	slotOrder: number;
+	title: string;
+	lane: AovLane | null;
+	items: BuildItemSlot[];
+	mainEnchantments: BuildEnchantmentSlot[];
+	subEnchantments: BuildEnchantmentSlot[];
+	arcana: BuildArcanaSlot[];
+	arcanaTotalLevel: number;
+	spell: BuildSpellInfo | null;
+	note: string | null;
+}
+
 

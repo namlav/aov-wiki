@@ -57,6 +57,7 @@ assets/
 
 # data
 *.mjs
+!tests/*.mjs
 *.sql
 !migrations/*.sql
 

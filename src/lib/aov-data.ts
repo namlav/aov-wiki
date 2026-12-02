@@ -9,12 +9,20 @@ import {
 	type AovCatalog,
 	type AovEntry,
 	type BrandMedia,
+	type HeroBuild,
 } from "@/lib/aov-taxonomy";
+import {
+	type ArcanaLookupInfo,
+	type BuildLookupMaps,
+	type RawHeroBuildRow,
+	resolveHeroBuilds,
+} from "@/lib/build-resolver";
 import { getSupabaseClient } from "@/lib/supabase";
 
-export interface PortalData {
+interface PortalData {
 	catalog: AovCatalog;
 	brandMedia: BrandMedia;
+	buildsByHero: Record<string, HeroBuild[]>;
 }
 
 const EMPTY_CATALOG: AovCatalog = {
@@ -75,6 +83,68 @@ interface SiteAssetRow {
 	icon_path: string;
 }
 
+function buildCatalogLookupMaps(
+	items: AovEntry[],
+	enchantments: AovEntry[],
+	arcana: AovEntry[],
+	spellRows: SpellRow[]
+): BuildLookupMaps {
+	const itemMap = new Map(
+		items.map((it) => [
+			it.slug,
+			{ slug: it.slug, name: it.name, sub: it.sub, iconUrl: it.image },
+		])
+	);
+	const enchMap = new Map(
+		enchantments.map((en) => [
+			en.slug,
+			{
+				slug: en.slug,
+				name: en.name,
+				faction: en.group ?? "",
+				factionLabel:
+					FACTION_LABELS[en.group ?? ""] ?? (en.group || "Phù hiệu"),
+				iconUrl: en.image,
+			},
+		])
+	);
+	const arcanaMap = new Map<string, ArcanaLookupInfo>(
+		arcana.map((ar) => [
+			ar.slug,
+			{
+				slug: ar.slug,
+				name: ar.name,
+				color:
+					ar.group === "red" || ar.group === "purple" || ar.group === "green"
+						? ar.group
+						: null,
+				tier: ar.tier ?? 3,
+				iconUrl: ar.image,
+			},
+		])
+	);
+	const spellMap = new Map(
+		spellRows
+			.filter((sp) => Boolean(sp.icon_path))
+			.map((sp) => [
+				sp.slug,
+				{
+					slug: sp.slug,
+					name: sp.name,
+					cooldown: sp.cooldown,
+					description: sp.description,
+					iconUrl: buildR2Url(sp.icon_path),
+				},
+			])
+	);
+	return {
+		items: itemMap,
+		enchantments: enchMap,
+		arcana: arcanaMap,
+		spells: spellMap,
+	};
+}
+
 export async function loadAovPortalData(): Promise<PortalData> {
 	const brandMedia: BrandMedia = {
 		logoUrl: NAMLAV_PROFILE.avatar,
@@ -83,7 +153,7 @@ export async function loadAovPortalData(): Promise<PortalData> {
 
 	const supabase = getSupabaseClient();
 	if (!supabase) {
-		return { catalog: EMPTY_CATALOG, brandMedia };
+		return { catalog: EMPTY_CATALOG, brandMedia, buildsByHero: {} };
 	}
 
 	try {
@@ -94,6 +164,7 @@ export async function loadAovPortalData(): Promise<PortalData> {
 			enchantmentsRes,
 			spellsRes,
 			siteAssetsRes,
+			buildsRes,
 		] = await Promise.all([
 			supabase
 				.from("heroes")
@@ -124,6 +195,11 @@ export async function loadAovPortalData(): Promise<PortalData> {
 				.from("site_assets")
 				.select("key, icon_path")
 				.in("key", ["site_logo", "site_qr", "donate_qr"]),
+			supabase
+				.from("hero_builds")
+				.select("*")
+				.order("slot_order", { ascending: true })
+				.limit(1000),
 		]);
 
 		const heroes: AovEntry[] = ((heroesRes.data as HeroRow[] | null) ?? [])
@@ -132,6 +208,7 @@ export async function loadAovPortalData(): Promise<PortalData> {
 				const group = (row.role ?? "").toLowerCase();
 				return {
 					id: `${row.slug}-${row.id}`,
+					slug: row.slug,
 					name: row.name,
 					category: "heroes",
 					sub: (group && ROLE_LABELS[group]) || "",
@@ -148,6 +225,7 @@ export async function loadAovPortalData(): Promise<PortalData> {
 				const priceText = row.price && row.price > 0 ? `${row.price} vàng` : "";
 				return {
 					id: `${row.slug}-${row.id}`,
+					slug: row.slug,
 					name: row.name,
 					category: "items",
 					sub: [catLabel, priceText].filter(Boolean).join(" · "),
@@ -166,6 +244,7 @@ export async function loadAovPortalData(): Promise<PortalData> {
 					typeof row.stats?.summary === "string" ? row.stats.summary.trim() : "";
 				return {
 					id: `${row.slug}-${row.id}`,
+					slug: row.slug,
 					name: row.name,
 					category: "arcana",
 					sub: summary || [colorLabel, tierLabel].filter(Boolean).join(" · "),
@@ -187,6 +266,7 @@ export async function loadAovPortalData(): Promise<PortalData> {
 					: factionLabel || "";
 				return {
 					id: `${row.slug}-${row.id}`,
+					slug: row.slug,
 					name: row.name,
 					category: "enchantment",
 					sub,
@@ -195,13 +275,15 @@ export async function loadAovPortalData(): Promise<PortalData> {
 				};
 			});
 
-		const spells: AovEntry[] = ((spellsRes.data as SpellRow[] | null) ?? [])
+		const spellRows = (spellsRes.data as SpellRow[] | null) ?? [];
+		const spells: AovEntry[] = spellRows
 			.filter((r) => Boolean(r.icon_path))
 			.map((row) => {
 				const cooldownPrefix =
 					row.cooldown && row.cooldown > 0 ? `${row.cooldown} giây hồi chiêu: ` : "";
 				return {
 					id: `${row.slug}-${row.id}`,
+					slug: row.slug,
 					name: row.name,
 					category: "spells",
 					sub: row.description ? `${cooldownPrefix}${row.description}` : "",
@@ -223,11 +305,20 @@ export async function loadAovPortalData(): Promise<PortalData> {
 			}
 		}
 
+		const buildsByHero =
+			!buildsRes.error && Array.isArray(buildsRes.data)
+				? resolveHeroBuilds(
+						buildsRes.data as RawHeroBuildRow[],
+						buildCatalogLookupMaps(items, enchantment, arcana, spellRows)
+					)
+				: {};
+
 		return {
 			catalog: { heroes, items, arcana, enchantment, spells },
 			brandMedia,
+			buildsByHero,
 		};
 	} catch {
-		return { catalog: EMPTY_CATALOG, brandMedia };
+		return { catalog: EMPTY_CATALOG, brandMedia, buildsByHero: {} };
 	}
 }

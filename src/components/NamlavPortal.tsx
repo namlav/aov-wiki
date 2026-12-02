@@ -15,6 +15,7 @@ import {
 	type AovCategory,
 	type AovEntry,
 	type BrandMedia,
+	type HeroBuild,
 } from "@/lib/aov-taxonomy";
 
 const VALID_CATEGORIES = new Set<AovCategory>([
@@ -28,9 +29,11 @@ const VALID_CATEGORIES = new Set<AovCategory>([
 export function NamlavPortal({
 	catalog,
 	brandMedia,
+	buildsByHero = {},
 }: {
 	catalog: AovCatalog;
 	brandMedia?: BrandMedia;
+	buildsByHero?: Record<string, HeroBuild[]>;
 }) {
 	const logoUrl = brandMedia?.logoUrl || NAMLAV_PROFILE.avatar;
 	const donateQrUrl = brandMedia?.donateQrUrl || NAMLAV_PROFILE.donateQr;
@@ -47,13 +50,24 @@ export function NamlavPortal({
 	const lookupRef = useRef<HTMLElement>(null);
 
 	useEffect(() => {
-		const cat = new URLSearchParams(window.location.search).get("cat");
+		const params = new URLSearchParams(window.location.search);
+		const heroSlug = params.get("hero")?.trim().toLowerCase();
+		if (heroSlug) {
+			const matched = catalog.heroes.find((h) => h.slug === heroSlug);
+			if (matched) {
+				setActiveNav("heroes");
+				setActiveTab("heroes");
+				setSelectedEntry(matched);
+				return;
+			}
+		}
+		const cat = params.get("cat");
 		if (cat && VALID_CATEGORIES.has(cat as AovCategory)) {
 			const category = cat as AovCategory;
 			setActiveNav(category);
 			setActiveTab(category);
 		}
-	}, []);
+	}, [catalog.heroes]);
 
 	const allEntries = useMemo(
 		() => [
@@ -192,6 +206,7 @@ export function NamlavPortal({
 					<CatalogBrowser
 						lookupRef={lookupRef}
 						catalog={catalog}
+						buildsByHero={buildsByHero}
 						activeTab={activeTab}
 						searchScope={searchScope}
 						query={query}

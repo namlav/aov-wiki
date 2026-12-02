@@ -22,19 +22,19 @@ import {
 	type TargetHeroGroup,
 } from "@/components/counter/CounterShared";
 import { CounterSheetView } from "@/components/counter/CounterSheetView";
+import { AovSectionNav } from "@/components/layout/AovSectionNav";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { LiquidEmeraldStage } from "@/components/layout/LiquidEmeraldStage";
 import {
 	type AovLane,
-	CATEGORY_META,
+	LANE_IDS,
 	type LaneMatchup,
 	LANE_LABELS,
 	LANE_META,
 	normalizeVietnamese,
 } from "@/lib/aov-taxonomy";
 import type { CounterCatalog } from "@/lib/counter-data";
-
-export type { CounterLaneFilter, CounterViewMode };
+import { useCopyFeedback } from "@/lib/use-copy-feedback";
 
 interface CounterExplorerProps {
 	catalog: CounterCatalog;
@@ -42,8 +42,6 @@ interface CounterExplorerProps {
 	initialHeroSlug?: string;
 	initialMode: CounterViewMode;
 }
-
-const LANE_ORDER: AovLane[] = ["top", "jungle", "mid", "adc", "support"];
 
 function groupMatchupsByTarget(matchups: LaneMatchup[]): TargetHeroGroup[] {
 	const map = new Map<string, TargetHeroGroup>();
@@ -67,23 +65,18 @@ export function CounterExplorer({
 	const [activeLane, setActiveLane] = useState<CounterLaneFilter>(initialLane);
 	const [mode, setMode] = useState<CounterViewMode>(initialMode);
 	const [search, setSearch] = useState("");
-	const [copied, setCopied] = useState(false);
+	const { copied, copy } = useCopyFeedback();
 
 	const allMatchups = useMemo<LaneMatchup[]>(
-		() => LANE_ORDER.flatMap((lane) => catalog.lanes[lane] ?? []),
+		() => LANE_IDS.flatMap((lane) => catalog.lanes[lane] ?? []),
 		[catalog]
 	);
 
-	const allUniqueTargetCount = useMemo(
-		() => new Set(allMatchups.map((m) => m.target.slug)).size,
-		[allMatchups]
-	);
+	const allUniqueTargetCount = new Set(allMatchups.map((m) => m.target.slug))
+		.size;
 
-	const laneMatchups = useMemo<LaneMatchup[]>(
-		() =>
-			activeLane === "all" ? allMatchups : (catalog.lanes[activeLane] ?? []),
-		[activeLane, allMatchups, catalog]
-	);
+	const laneMatchups =
+		activeLane === "all" ? allMatchups : (catalog.lanes[activeLane] ?? []);
 
 	const targetGroups = useMemo<TargetHeroGroup[]>(
 		() => groupMatchupsByTarget(laneMatchups),
@@ -249,36 +242,19 @@ export function CounterExplorer({
 		);
 	}, [reverseEntries, normalizedQuery]);
 
-	const activeTargetGroup = useMemo<TargetHeroGroup | null>(() => {
-		return (
-			targetGroups.find((g) => g.target.slug === selectedSlug) ??
-			targetGroups[0] ??
-			null
-		);
-	}, [targetGroups, selectedSlug]);
+	const activeTargetGroup: TargetHeroGroup | null =
+		targetGroups.find((g) => g.target.slug === selectedSlug) ??
+		targetGroups[0] ??
+		null;
 
-	const activeReverse = useMemo<ReverseCounterEntry | null>(() => {
-		return (
-			reverseEntries.find((e) => e.hero.slug === selectedSlug) ??
-			reverseEntries[0] ??
-			null
-		);
-	}, [reverseEntries, selectedSlug]);
+	const activeReverse: ReverseCounterEntry | null =
+		reverseEntries.find((e) => e.hero.slug === selectedSlug) ??
+		reverseEntries[0] ??
+		null;
 
-	const myHeroWeaknessesList = useMemo<LaneMatchup[]>(() => {
-		if (!activeReverse) return [];
-		return laneMatchups.filter((m) => m.target.slug === activeReverse.hero.slug);
-	}, [laneMatchups, activeReverse]);
-
-	const handleCopyShareLink = async () => {
-		try {
-			await navigator.clipboard.writeText(window.location.href);
-			setCopied(true);
-			window.setTimeout(() => setCopied(false), 1800);
-		} catch {
-			// Clipboard API unavailable in restricted contexts
-		}
-	};
+	const myHeroWeaknessesList: LaneMatchup[] = activeReverse
+		? laneMatchups.filter((m) => m.target.slug === activeReverse.hero.slug)
+		: [];
 
 	const laneTabs: { id: CounterLaneFilter; label: string; count: number }[] = [
 		{ id: "all", label: "Tất cả", count: allUniqueTargetCount },
@@ -299,9 +275,9 @@ export function CounterExplorer({
 				}
 			: (LANE_META.find((l) => l.id === activeLane) ?? LANE_META[0]);
 
-	const totalLaneSuggestions = useMemo(
-		() => laneMatchups.reduce((sum, m) => sum + m.counters.length, 0),
-		[laneMatchups]
+	const totalLaneSuggestions = laneMatchups.reduce(
+		(sum, m) => sum + m.counters.length,
+		0
 	);
 
 	return (
@@ -311,32 +287,7 @@ export function CounterExplorer({
 				as="section"
 				className="text-[var(--ink-on-brand)] pt-3 pb-7 md:pb-8"
 			>
-				{/* Cross-section Floating Glass Pill Bar */}
-				<div className="relative z-10 max-w-[1140px] mx-auto px-4 mb-5 flex justify-center">
-					<nav
-						aria-label="Danh mục AOV Wiki"
-						className="liquid-glass-nav inline-flex max-w-full items-center gap-1 p-1 rounded-full overflow-x-auto no-scrollbar"
-					>
-						<Link
-							href="/#lookup"
-							className="h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12 transition-all"
-						>
-							Tất cả
-						</Link>
-						{CATEGORY_META.map((cat) => (
-							<Link
-								key={cat.id}
-								href={`/?cat=${cat.id}#lookup`}
-								className="h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 font-medium text-[var(--ink-on-brand-muted)] border border-transparent hover:text-white hover:bg-white/12 transition-all"
-							>
-								{cat.label}
-							</Link>
-						))}
-						<span className="h-8 px-3.5 rounded-full inline-flex items-center text-sm shrink-0 liquid-glass-tab-active font-semibold text-white">
-							Khắc chế
-						</span>
-					</nav>
-				</div>
+				<AovSectionNav activeItem="counter" />
 
 				{/* Unified Logo + Title + Lane Switcher */}
 				<div className="relative z-10 max-w-[1140px] mx-auto px-4 flex flex-col items-center text-center">
@@ -470,7 +421,7 @@ export function CounterExplorer({
 
 						<button
 							type="button"
-							onClick={handleCopyShareLink}
+							onClick={() => copy(window.location.href)}
 							className="h-9 px-3 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-default)] hover:bg-[var(--surface-hover)] text-xs font-semibold text-[var(--ink-primary)] inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
 						>
 							{copied ? (
@@ -551,6 +502,12 @@ export function CounterExplorer({
 														</p>
 													</div>
 												</div>
+												<Link
+													href={`/build/${activeTargetGroup.target.slug}`}
+													className="h-8 px-3 rounded-lg bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white text-xs font-semibold inline-flex items-center shrink-0 transition-colors"
+												>
+													Xem Build
+												</Link>
 											</div>
 
 											<div className="space-y-5">
@@ -569,7 +526,7 @@ export function CounterExplorer({
 															return (
 																<div
 																	key={`${matchup.lane}:${pick.hero.slug}`}
-																	className="p-3 sm:p-3.5 rounded-lg bg-[var(--surface-subtle)] flex items-center justify-between gap-3"
+																	className="p-3 sm:p-3.5 rounded-lg bg-[var(--surface-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
 																>
 																	<div className="flex items-center gap-3 min-w-0">
 																		<span className="w-6 text-center text-sm font-extrabold tabular-nums text-[var(--ink-muted)] shrink-0">
@@ -599,15 +556,23 @@ export function CounterExplorer({
 																		</div>
 																	</div>
 
-																	<div className="flex flex-col items-end gap-1.5 shrink-0">
+																	<div className="pl-9 sm:pl-0 flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 sm:gap-1.5 shrink-0">
 																		<PriorityStars priority={pick.priority} />
-																		<button
-																			type="button"
-																			onClick={() => jumpToMyHero(pick.hero.slug)}
-																			className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
-																		>
-																			Xem kèo {pick.hero.name}
-																		</button>
+																		<div className="flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1">
+																			<Link
+																				href={`/build/${pick.hero.slug}`}
+																				className="text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--brand-ink)] hover:underline"
+																			>
+																				Xem Build
+																			</Link>
+																			<button
+																				type="button"
+																				onClick={() => jumpToMyHero(pick.hero.slug)}
+																				className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
+																			>
+																				Xem kèo {pick.hero.name}
+																			</button>
+																		</div>
 																	</div>
 																</div>
 															);
@@ -666,6 +631,12 @@ export function CounterExplorer({
 														</p>
 													</div>
 												</div>
+												<Link
+													href={`/build/${activeReverse.hero.slug}`}
+													className="h-8 px-3 rounded-lg bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white text-xs font-semibold inline-flex items-center shrink-0 transition-colors"
+												>
+													Xem Build
+												</Link>
 											</div>
 
 											<div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

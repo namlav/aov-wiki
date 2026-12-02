@@ -160,7 +160,7 @@ The palette pairs a single committed esports Emerald Green accent with cool sage
 
 ## Layout
 
-Centered single-container esports portal (`max-width: 1140px`, `16px` horizontal padding). The vertical cadence stacks a 40px dark forest-slate utility bar, a 48px emerald category navigation bar, a compact centered emerald hero, a 12-column responsive modular deck (`1fr` lookup canvas + `328px` right creator sidebar at `>=1024px`, `16px` gutter), and a single-row compact footer.
+Centered single-container esports portal (`max-width: 1140px`, `16px` horizontal padding). The vertical cadence stacks a 40px dark forest-slate utility bar (`SiteHeader`), the unified floating liquid-glass category pill bar (`AovSectionNav`, nested inside `LiquidEmeraldStage` with `pt-3`), a compact centered emerald hero (`BrandLogo` + heading), a responsive modular deck (2-column `1fr` + `328px` sidebar on `/`, focused single container on `/counter`, `/build`, `/build/[slug]`), and a single-row compact footer.
 
 On narrow mobile viewports (`390px`), the two-column deck collapses cleanly into a single stack (`scrollWidth <= 390`, `overflow-x: clip`), top utility links remain single-line (`whitespace-nowrap`), and the 6-column asset grid adapts smoothly through 4 columns (`>=640px`) down to 3 columns (`<640px`).
 
@@ -186,7 +186,8 @@ Surfaces are flat by default and separated primarily by tonal contrast (`#eef2f0
 - Keep `overflow: visible` on `.liquid-emerald-stage` so floating autocomplete dropdowns never clip.
 
 ### Filter & Tab Bars
-- **Leftmost "Tất cả" Convention:** Whenever a multi-category or multi-lane glass pill bar includes an aggregate view (Home category bar, `/counter` lane switcher), **`Tất cả`** sits first on the far left before the domain tabs (`Đường Tà Thần`, `Rừng`, ...).
+- **Canonical Floating Glass Nav (`AovSectionNav`):** Every page inside the AoV Wiki system (`/`, `/counter`, `/build`, `/build/[slug]`, and all future subpages) MUST reuse `src/components/layout/AovSectionNav.tsx` inside `LiquidEmeraldStage` (`pt-3 pb-7 md:pb-8`) rather than constructing custom nav markup.
+- **Canonical Item Order & Leftmost "Tất cả" Convention:** `AovSectionNav` always renders items in the exact order: **`Tất cả` → `Khắc chế` → `Builds` → `Tướng` → `Trang bị` → `Bảng ngọc` → `Phù hiệu` → `Phụ trợ`**. Whenever a secondary pill bar includes an aggregate view (`/counter` lane switcher, role filters), **`Tất cả`** also sits first on the far left.
 - **Zero Mobile Scrollbar Chrome:** Horizontal pill bars include `.no-scrollbar` and `overflow-x-auto` so 390px viewports stay clean.
 
 ### Buttons
@@ -210,7 +211,7 @@ Surfaces are flat by default and separated primarily by tonal contrast (`#eef2f0
 - **Search Clear Rule:** Always use `<input type="text">` paired with a single custom `CloseIcon` reset button (never `type="search"`, to prevent browsers from rendering a second native `×` button).
 
 ### Navigation
-- **Two-tier esports chrome:** 40px dark forest-slate utility bar (`Liên Quân`, `Linkbio`, `Nhạc`, theme toggle) over a 48px emerald category bar (`Trang chủ`, `Tướng`, `Trang bị`, `Bảng ngọc`, `Phù hiệu`, `Phụ trợ`) with a single crisp 3px white bottom indicator on the active route/view.
+- **Two-tier esports chrome:** 40px dark forest-slate utility bar (`SiteHeader`: `NAMLAV`, `Liên Quân`, `Khắc chế`, `Music`, theme toggle) over the shared floating liquid-glass pill bar (`AovSectionNav`: `Tất cả`, `Khắc chế`, `Builds`, `Tướng`, `Trang bị`, `Bảng ngọc`, `Phù hiệu`, `Phụ trợ`) with crisp `.liquid-glass-tab-active` highlighting on the active section/category.
 
 ### Signature Component: Pill Search Bar
 Full-pill (`54px` tall, `max-width: 740px`) white command bar combining a scope selector (`Tất cả`, `Tướng`, `Trang bị`, `Bảng ngọc`, `Phù hiệu`, `Phụ trợ`), accent-insensitive Vietnamese instant search input, bold emerald `.GGWP` mark, emerald `TÌM` action button, and an animated instant-suggestion listbox displaying real WebP thumbnails.

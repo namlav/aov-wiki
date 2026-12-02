@@ -1,6 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
+import { HeroBuildCard } from "@/components/build/HeroBuildCard";
 import { CloseIcon } from "@/components/Icons";
 import {
 	ARCANA_TIERS,
@@ -10,11 +11,13 @@ import {
 	type AovCatalog,
 	type AovCategory,
 	type AovEntry,
+	type HeroBuild,
 } from "@/lib/aov-taxonomy";
 
 interface CatalogBrowserProps {
 	lookupRef: RefObject<HTMLElement | null>;
 	catalog: AovCatalog;
+	buildsByHero: Record<string, HeroBuild[]>;
 	activeTab: AovCategory;
 	searchScope: "all" | AovCategory;
 	query: string;
@@ -36,6 +39,7 @@ interface CatalogBrowserProps {
 export function CatalogBrowser({
 	lookupRef,
 	catalog,
+	buildsByHero,
 	activeTab,
 	searchScope,
 	query,
@@ -157,38 +161,52 @@ export function CatalogBrowser({
 			)}
 
 			{/* Inline Selected Asset Inspector */}
-			{selectedEntry && (
-				<div className="px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--brand-100)]/55 flex items-start gap-4 animate-panel-reveal">
-					<img
-						src={selectedEntry.image}
-						alt={selectedEntry.name}
-						width={64}
-						height={64}
-						className="w-16 h-16 rounded-xl object-cover border border-[var(--brand-200)] bg-[var(--surface-card)] shrink-0"
-					/>
-					<div className="min-w-0 flex-1">
-						<div className="flex flex-wrap items-center gap-2">
-							<h3 className="text-base font-bold text-[var(--ink-primary)]">
-								{selectedEntry.name}
-							</h3>
-							<span className="px-2 py-0.5 rounded text-xs font-semibold bg-[var(--brand-600)] text-white">
-								{CATEGORY_LABELS[selectedEntry.category]}
-							</span>
+			{selectedEntry && selectedEntry.category === "heroes" ? (
+				<HeroBuildCard
+					hero={{
+						slug: selectedEntry.slug,
+						name: selectedEntry.name,
+						roleLabel: selectedEntry.sub || "Tướng",
+						iconUrl: selectedEntry.image,
+					}}
+					builds={buildsByHero[selectedEntry.slug] ?? []}
+					variant="inline"
+					onClose={() => onSelectEntry(null)}
+				/>
+			) : (
+				selectedEntry && (
+					<div className="px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--brand-100)]/55 flex items-start gap-4 animate-panel-reveal">
+						<img
+							src={selectedEntry.image}
+							alt={selectedEntry.name}
+							width={64}
+							height={64}
+							className="w-16 h-16 rounded-xl object-cover border border-[var(--brand-200)] bg-[var(--surface-card)] shrink-0"
+						/>
+						<div className="min-w-0 flex-1">
+							<div className="flex flex-wrap items-center gap-2">
+								<h3 className="text-base font-bold text-[var(--ink-primary)]">
+									{selectedEntry.name}
+								</h3>
+								<span className="px-2 py-0.5 rounded text-xs font-semibold bg-[var(--brand-600)] text-white">
+									{CATEGORY_LABELS[selectedEntry.category]}
+								</span>
+							</div>
+							<p className="mt-1 text-xs sm:text-sm text-[var(--ink-secondary)] leading-relaxed max-w-[65ch]">
+								{selectedEntry.sub ||
+									"Tài nguyên chính thức từ kho dữ liệu Liên Quân Mobile."}
+							</p>
 						</div>
-						<p className="mt-1 text-xs sm:text-sm text-[var(--ink-secondary)] leading-relaxed max-w-[65ch]">
-							{selectedEntry.sub ||
-								"Tài nguyên chính thức từ kho dữ liệu Liên Quân Mobile."}
-						</p>
+						<button
+							type="button"
+							onClick={() => onSelectEntry(null)}
+							aria-label="Đóng chi tiết"
+							className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-card)] transition-colors cursor-pointer"
+						>
+							<CloseIcon className="w-4 h-4" />
+						</button>
 					</div>
-					<button
-						type="button"
-						onClick={() => onSelectEntry(null)}
-						aria-label="Đóng chi tiết"
-						className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-card)] transition-colors cursor-pointer"
-					>
-						<CloseIcon className="w-4 h-4" />
-					</button>
-				</div>
+				)
 			)}
 
 			{/* Asset Matrix Grid */}

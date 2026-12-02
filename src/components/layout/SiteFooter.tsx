@@ -19,6 +19,18 @@ export function SiteFooter({ onSelectCategory }: SiteFooterProps) {
 				</div>
 
 				<div className="flex flex-wrap items-center justify-center gap-4">
+					<Link
+						href="/counter"
+						className="hover:text-[var(--brand-600)] font-semibold text-[var(--brand-ink)] transition-colors"
+					>
+						Khắc chế
+					</Link>
+					<Link
+						href="/build"
+						className="hover:text-[var(--brand-600)] font-semibold text-[var(--brand-ink)] transition-colors"
+					>
+						Builds
+					</Link>
 					{CATEGORY_META.map((cat) =>
 						onSelectCategory ? (
 							<button
@@ -32,19 +44,13 @@ export function SiteFooter({ onSelectCategory }: SiteFooterProps) {
 						) : (
 							<Link
 								key={cat.id}
-								href={`/#lookup`}
+								href={`/?cat=${cat.id}#lookup`}
 								className="hover:text-[var(--brand-600)] font-medium transition-colors"
 							>
 								{cat.label}
 							</Link>
 						)
 					)}
-					<Link
-						href="/counter"
-						className="hover:text-[var(--brand-600)] font-semibold text-[var(--brand-ink)] transition-colors"
-					>
-						Khắc chế
-					</Link>
 				</div>
 			</div>
 		</footer>

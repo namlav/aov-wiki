@@ -12,7 +12,8 @@ Tài liệu này là quy chuẩn mặc định cho mọi thay đổi trong repos
 - **Tối giản (YAGNI):** Ưu tiên giải pháp đơn giản, ít dòng, dùng hàm chuẩn JS/Web API hoặc utility sẵn có; không thêm dependency mới nếu platform đã có.
 - **Tách module gọn gàng:** Giữ component UI dưới ~350–400 dòng. Khi một màn hình có nhiều chế độ hiển thị, tách phần dùng chung ra `*Shared.tsx` và các view riêng ra file con.
 - **Tái sử dụng thành phần lõi:**
-  - Khung sân khấu hero: `src/components/layout/LiquidEmeraldStage.tsx`
+  - Khung sân khấu hero: `src/components/layout/LiquidEmeraldStage.tsx` (dùng kèm `pt-3 pb-7 md:pb-8`)
+  - Thanh điều hướng danh mục chuẩn toàn hệ thống: `src/components/layout/AovSectionNav.tsx` — bắt buộc dùng `<AovSectionNav activeItem="..." />` cho mọi trang AOV Wiki (kể cả trang tạo mới sau này), giữ nguyên bố cục floating glass pill bar (`liquid-glass-nav`) của `/counter` và đúng thứ tự mục chuẩn: `Tất cả`, `Khắc chế`, `Builds`, `Tướng`, `Trang bị`, `Bảng ngọc`, `Phù hiệu`, `Phụ trợ` (tuyệt đối không tự tạo thanh điều hướng mới theo từng trang).
   - Logo thương hiệu: `src/components/layout/BrandLogo.tsx`
   - Header / Footer / Icon SVG: `SiteHeader.tsx`, `SiteFooter.tsx`, `src/components/Icons.tsx`
   - Chuẩn hóa tiếng Việt & CDN: `normalizeVietnamese()`, `buildR2Url()` (`src/lib/aov-taxonomy.ts`), `getSupabaseClient()` (`src/lib/supabase.ts`)
