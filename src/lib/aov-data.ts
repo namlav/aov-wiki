@@ -83,8 +83,7 @@ interface SiteAssetRow {
 	icon_path: string;
 }
 
-export const HERO_BUILD_COLUMNS =
-	"id, hero_slug, slot_order, title, lane, item_1, item_2, item_3, item_4, item_5, item_6, main_ench_1, main_ench_2, main_ench_3, sub_ench_1, sub_ench_2, arcana_red_slug, arcana_red_count, arcana_purple_slug, arcana_purple_count, arcana_green_slug, arcana_green_count, arcana_extra, spell_slug, note";
+export const HERO_BUILD_COLUMNS = "*";
 
 export function buildCatalogLookupMaps(
 	items: AovEntry[],
@@ -117,6 +116,10 @@ export function buildCatalogLookupMaps(
 			{
 				slug: ar.slug,
 				name: ar.name,
+				color:
+					ar.group === "red" || ar.group === "purple" || ar.group === "green"
+						? ar.group
+						: null,
 				tier: ar.tier ?? 3,
 				iconUrl: ar.image,
 			},

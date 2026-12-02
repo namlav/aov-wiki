@@ -123,9 +123,21 @@ function makeMaps() {
 				{
 					slug: "do-iii-toc-danh-ti-le-chi-mang",
 					name: "Đỏ III Tốc đánh/Tỉ lệ chí mạng",
+					color: "red",
 					tier: 3,
 					iconUrl:
 						"https://cdn.namlav.me/arcana/do/3/do-iii-toc-danh-ti-le-chi-mang.webp",
+				},
+			],
+			[
+				"do-iii-ti-le-chi-mang",
+				{
+					slug: "do-iii-ti-le-chi-mang",
+					name: "Đỏ III Tỉ lệ chí mạng",
+					color: "red",
+					tier: 3,
+					iconUrl:
+						"https://cdn.namlav.me/arcana/do/3/do-iii-ti-le-chi-mang.webp",
 				},
 			],
 			[
@@ -133,6 +145,7 @@ function makeMaps() {
 				{
 					slug: "tim-iii-toc-danh-toc-chay",
 					name: "Tím III Tốc đánh/Tốc chạy",
+					color: "purple",
 					tier: 3,
 					iconUrl:
 						"https://cdn.namlav.me/arcana/tim/3/tim-iii-toc-danh-toc-chay.webp",
@@ -143,6 +156,7 @@ function makeMaps() {
 				{
 					slug: "xanh-iii-cong-vat-ly-xuyen-giap",
 					name: "Xanh III Công vật lý/Xuyên giáp",
+					color: "green",
 					tier: 3,
 					iconUrl:
 						"https://cdn.namlav.me/arcana/xanh/3/xanh-iii-cong-vat-ly-xuyen-giap.webp",
@@ -153,9 +167,30 @@ function makeMaps() {
 				{
 					slug: "tim-iii-hut-mau-phep",
 					name: "Tím III Hút máu phép",
+					color: "purple",
 					tier: 3,
 					iconUrl:
 						"https://cdn.namlav.me/arcana/tim/3/tim-iii-hut-mau-phep.webp",
+				},
+			],
+			[
+				"tim-iii-cong-vat-ly-toc-chay",
+				{
+					slug: "tim-iii-cong-vat-ly-toc-chay",
+					name: "Tím III Công vật lý/Tốc chạy",
+					color: "purple",
+					tier: 3,
+					iconUrl:
+						"https://cdn.namlav.me/arcana/tim/3/tim-iii-cong-vat-ly-toc-chay.webp",
+				},
+			],
+			[
+				"custom-no-color-arcana",
+				{
+					slug: "custom-no-color-arcana",
+					name: "Ngọc bổ sung đặc biệt",
+					tier: 3,
+					iconUrl: "https://cdn.namlav.me/arcana/custom.webp",
 				},
 			],
 		]),
@@ -249,11 +284,12 @@ test("resolves partial build skipping null and unknown FK slots cleanly", () => 
 	assert.equal(build.spell, null);
 });
 
-test("ignores malformed arcana_extra entries and sums valid split-color counts accurately", () => {
+test("ignores malformed arcana_extra entries, resolves color from lookup, and falls back to extra", () => {
 	const splitRow = makeFullRow({
-		arcana_purple_count: 7,
+		arcana_purple_count: 6,
 		arcana_extra: [
 			{ slug: "tim-iii-hut-mau-phep", count: 3 },
+			{ slug: "custom-no-color-arcana", count: 1 },
 			{ slug: "missing-arcana", count: 5 },
 			{ slug: "tim-iii-hut-mau-phep", count: -2 },
 			"not-an-object",
@@ -262,9 +298,89 @@ test("ignores malformed arcana_extra entries and sums valid split-color counts a
 	});
 	const resolved = resolveHeroBuilds([splitRow], makeMaps());
 	const build = resolved.hayate[0];
-	assert.equal(build.arcana.length, 4);
-	assert.equal(build.arcana[3].color, "extra");
-	assert.equal(build.arcana[3].count, 3);
+	assert.equal(build.arcana.length, 5);
+	const purpleSlots = build.arcana.filter((s) => s.color === "purple");
+	assert.deepEqual(
+		purpleSlots.map((s) => [s.slug, s.count]),
+		[
+			["tim-iii-toc-danh-toc-chay", 6],
+			["tim-iii-hut-mau-phep", 3],
+		]
+	);
+	const extraSlot = build.arcana.find((s) => s.slug === "custom-no-color-arcana");
+	assert.equal(extraSlot?.color, "extra");
+	assert.equal(extraSlot?.count, 1);
+	assert.equal(build.arcanaTotalLevel, 90);
+});
+
+test("resolves secondary FK arcana slots within the same color branch (e.g. Purple 6 + 4)", () => {
+	const mixedPurpleRow = makeFullRow({
+		arcana_purple_slug: "tim-iii-hut-mau-phep",
+		arcana_purple_count: 6,
+		arcana_purple_2_slug: "tim-iii-toc-danh-toc-chay",
+		arcana_purple_2_count: 4,
+	});
+	const resolved = resolveHeroBuilds([mixedPurpleRow], makeMaps());
+	const build = resolved.hayate[0];
+	const purpleSlots = build.arcana.filter((s) => s.color === "purple");
+	assert.deepEqual(
+		purpleSlots.map((s) => [s.slug, s.count]),
+		[
+			["tim-iii-hut-mau-phep", 6],
+			["tim-iii-toc-danh-toc-chay", 4],
+		]
+	);
+	assert.equal(build.arcanaTotalLevel, 90);
+});
+
+test("supports 3+ mixed types sorted by branch (red -> purple -> green -> extra)", () => {
+	const multiMixedRow = makeFullRow({
+		arcana_red_count: 7,
+		arcana_red_2_slug: "do-iii-ti-le-chi-mang",
+		arcana_red_2_count: 3,
+		arcana_purple_slug: "tim-iii-hut-mau-phep",
+		arcana_purple_count: 4,
+		arcana_purple_2_slug: "tim-iii-toc-danh-toc-chay",
+		arcana_purple_2_count: 4,
+		arcana_extra: [
+			{ slug: "tim-iii-cong-vat-ly-toc-chay", count: 2 },
+			{ slug: "custom-no-color-arcana", count: 1 },
+		],
+	});
+	const resolved = resolveHeroBuilds([multiMixedRow], makeMaps());
+	const build = resolved.hayate[0];
+	assert.deepEqual(
+		build.arcana.map((s) => [s.color, s.slug, s.count]),
+		[
+			["red", "do-iii-toc-danh-ti-le-chi-mang", 7],
+			["red", "do-iii-ti-le-chi-mang", 3],
+			["purple", "tim-iii-hut-mau-phep", 4],
+			["purple", "tim-iii-toc-danh-toc-chay", 4],
+			["purple", "tim-iii-cong-vat-ly-toc-chay", 2],
+			["green", "xanh-iii-cong-vat-ly-xuyen-giap", 10],
+			["extra", "custom-no-color-arcana", 1],
+		]
+	);
+	assert.equal(build.arcanaTotalLevel, 93);
+});
+
+test("merges duplicate arcana slugs clamped to 10 and ignores pre-migration or zero secondary slots", () => {
+	const dupRow = makeFullRow({
+		arcana_purple_slug: "tim-iii-toc-danh-toc-chay",
+		arcana_purple_count: 6,
+		arcana_purple_2_slug: "tim-iii-toc-danh-toc-chay",
+		arcana_purple_2_count: 6,
+		arcana_red_2_slug: "do-iii-ti-le-chi-mang",
+		arcana_red_2_count: 0,
+		arcana_green_2_slug: "xanh-iii-cong-vat-ly-xuyen-giap",
+		arcana_green_2_count: null,
+	});
+	const resolved = resolveHeroBuilds([dupRow], makeMaps());
+	const build = resolved.hayate[0];
+	const purpleSlots = build.arcana.filter((s) => s.color === "purple");
+	assert.equal(purpleSlots.length, 1);
+	assert.equal(purpleSlots[0].count, 10);
+	assert.equal(build.arcana.length, 3);
 	assert.equal(build.arcanaTotalLevel, 90);
 });
 

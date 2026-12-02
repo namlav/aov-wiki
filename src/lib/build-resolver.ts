@@ -27,10 +27,16 @@ export interface RawHeroBuildRow {
 	sub_ench_2: string | null;
 	arcana_red_slug: string | null;
 	arcana_red_count: number | null;
+	arcana_red_2_slug?: string | null;
+	arcana_red_2_count?: number | null;
 	arcana_purple_slug: string | null;
 	arcana_purple_count: number | null;
+	arcana_purple_2_slug?: string | null;
+	arcana_purple_2_count?: number | null;
 	arcana_green_slug: string | null;
 	arcana_green_count: number | null;
+	arcana_green_2_slug?: string | null;
+	arcana_green_2_count?: number | null;
 	arcana_extra: unknown;
 	spell_slug: string | null;
 	note: string | null;
@@ -39,6 +45,7 @@ export interface RawHeroBuildRow {
 export interface ArcanaLookupInfo {
 	slug: string;
 	name: string;
+	color?: "red" | "purple" | "green" | null;
 	tier: number;
 	iconUrl: string;
 }
@@ -63,8 +70,25 @@ function normalizeLane(lane: string | null): AovLane | null {
 	return null;
 }
 
-function clampArcanaCount(count: number | null | undefined): number {
-	if (typeof count !== "number" || !Number.isFinite(count)) return 10;
+const ARCANA_BRANCH_RANK: Record<BuildArcanaSlot["color"], number> = {
+	red: 0,
+	purple: 1,
+	green: 2,
+	extra: 3,
+};
+
+function normalizeArcanaColor(
+	raw: string | null | undefined
+): "red" | "purple" | "green" | null {
+	if (raw === "red" || raw === "purple" || raw === "green") return raw;
+	return null;
+}
+
+function clampArcanaCount(
+	count: number | null | undefined,
+	fallback = 10
+): number {
+	if (typeof count !== "number" || !Number.isFinite(count)) return fallback;
 	return Math.max(0, Math.min(10, Math.trunc(count)));
 }
 
@@ -102,34 +126,53 @@ function resolveEnchantmentList(
 	return resolved;
 }
 
+function upsertArcanaSlot(
+	slotMap: Map<string, BuildArcanaSlot>,
+	info: ArcanaLookupInfo,
+	color: BuildArcanaSlot["color"],
+	count: number
+) {
+	const existing = slotMap.get(info.slug);
+	if (existing) {
+		existing.count = Math.min(10, existing.count + count);
+		return;
+	}
+	slotMap.set(info.slug, {
+		color,
+		slug: info.slug,
+		name: info.name,
+		tier: info.tier || 3,
+		count,
+		iconUrl: info.iconUrl,
+	});
+}
+
 function resolveArcana(
 	row: RawHeroBuildRow,
 	arcanaMap: Map<string, ArcanaLookupInfo>
 ): { slots: BuildArcanaSlot[]; totalLevel: number } {
-	const primaries: [
+	const columnSlots: [
 		"red" | "purple" | "green",
-		string | null,
-		number | null,
+		string | null | undefined,
+		number | null | undefined,
+		number,
 	][] = [
-		["red", row.arcana_red_slug, row.arcana_red_count],
-		["purple", row.arcana_purple_slug, row.arcana_purple_count],
-		["green", row.arcana_green_slug, row.arcana_green_count],
+		["red", row.arcana_red_slug, row.arcana_red_count, 10],
+		["red", row.arcana_red_2_slug, row.arcana_red_2_count, 0],
+		["purple", row.arcana_purple_slug, row.arcana_purple_count, 10],
+		["purple", row.arcana_purple_2_slug, row.arcana_purple_2_count, 0],
+		["green", row.arcana_green_slug, row.arcana_green_count, 10],
+		["green", row.arcana_green_2_slug, row.arcana_green_2_count, 0],
 	];
 
-	const slots: BuildArcanaSlot[] = [];
-	for (const [color, slug, rawCount] of primaries) {
+	const slotMap = new Map<string, BuildArcanaSlot>();
+	for (const [columnColor, slug, rawCount, fallbackCount] of columnSlots) {
 		if (!slug) continue;
 		const info = arcanaMap.get(slug);
-		const count = clampArcanaCount(rawCount);
+		const count = clampArcanaCount(rawCount, fallbackCount);
 		if (!info || count <= 0) continue;
-		slots.push({
-			color,
-			slug: info.slug,
-			name: info.name,
-			tier: info.tier || 3,
-			count,
-			iconUrl: info.iconUrl,
-		});
+		const color = normalizeArcanaColor(info.color) ?? columnColor;
+		upsertArcanaSlot(slotMap, info, color, count);
 	}
 
 	if (Array.isArray(row.arcana_extra)) {
@@ -147,16 +190,14 @@ function resolveArcana(
 			}
 			const info = arcanaMap.get(candidate.slug);
 			if (!info) continue;
-			slots.push({
-				color: "extra",
-				slug: info.slug,
-				name: info.name,
-				tier: info.tier || 3,
-				count: candidate.count,
-				iconUrl: info.iconUrl,
-			});
+			const color = normalizeArcanaColor(info.color) ?? "extra";
+			upsertArcanaSlot(slotMap, info, color, candidate.count);
 		}
 	}
+
+	const slots = Array.from(slotMap.values()).sort(
+		(a, b) => ARCANA_BRANCH_RANK[a.color] - ARCANA_BRANCH_RANK[b.color]
+	);
 
 	const totalLevel = slots.reduce(
 		(sum, entry) => sum + entry.count * (entry.tier || 3),

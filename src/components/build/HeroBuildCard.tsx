@@ -8,7 +8,11 @@ import {
 	ExternalLinkIcon,
 	ShareIcon,
 } from "@/components/Icons";
-import { type HeroBuild, LANE_LABELS } from "@/lib/aov-taxonomy";
+import {
+	type BuildArcanaSlot,
+	type HeroBuild,
+	LANE_LABELS,
+} from "@/lib/aov-taxonomy";
 
 interface HeroBuildCardProps {
 	hero: {
@@ -32,6 +36,27 @@ const ARCANA_COLOR_META: Record<
 	green: { label: "Ngọc Xanh", dotClass: "bg-emerald-500" },
 	extra: { label: "Bổ sung", dotClass: "bg-amber-500" },
 };
+
+const ARCANA_BRANCH_ORDER: ("red" | "purple" | "green" | "extra")[] = [
+	"red",
+	"purple",
+	"green",
+	"extra",
+];
+
+function groupArcanaBranches(slots: BuildArcanaSlot[]) {
+	return ARCANA_BRANCH_ORDER.map((color) => {
+		const branchSlots = slots.filter((slot) => slot.color === color);
+		if (branchSlots.length === 0) return null;
+		const totalCount = branchSlots.reduce((sum, s) => sum + s.count, 0);
+		return {
+			color,
+			meta: ARCANA_COLOR_META[color],
+			slots: branchSlots,
+			totalCount,
+		};
+	}).filter((branch): branch is NonNullable<typeof branch> => branch !== null);
+}
 
 export function HeroBuildCard({
 	hero,
@@ -366,42 +391,51 @@ export function HeroBuildCard({
 								Cấp ngọc: {currentBuild.arcanaTotalLevel}
 							</span>
 						</div>
-						<div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-							{currentBuild.arcana.map((slot, idx) => {
-								const meta = ARCANA_COLOR_META[slot.color];
-								return (
-									<div
-										key={`${slot.color}-${idx}-${slot.slug}`}
-										className="flex items-center gap-2.5 min-w-0"
-									>
-										<img
-											src={slot.iconUrl}
-											alt={slot.name}
-											width={40}
-											height={40}
-											loading="lazy"
-											className="w-10 h-10 rounded-lg object-cover bg-[var(--surface-subtle)] shrink-0"
-										/>
-										<div className="min-w-0 flex-1">
-											<div className="flex items-center gap-1.5">
-												<span
-													aria-hidden="true"
-													className={`w-2 h-2 rounded-full shrink-0 ${meta.dotClass}`}
-												/>
-												<span className="text-xs font-bold text-[var(--ink-primary)] tabular-nums">
-													×{slot.count}
-												</span>
-												<span className="text-xs text-[var(--ink-muted)]">
-													{meta.label}
-												</span>
-											</div>
-											<div className="text-xs font-medium text-[var(--ink-secondary)] truncate mt-0.5">
-												{slot.name}
-											</div>
-										</div>
+						<div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+							{groupArcanaBranches(currentBuild.arcana).map((branch) => (
+								<div key={branch.color} className="min-w-0">
+									<div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-default)]">
+										<span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
+											<span
+												aria-hidden="true"
+												className={`w-2 h-2 rounded-full shrink-0 ${branch.meta.dotClass}`}
+											/>
+											{branch.meta.label}
+										</span>
+										<span className="text-xs text-[var(--ink-muted)] tabular-nums">
+											{branch.totalCount} viên
+										</span>
 									</div>
-								);
-							})}
+									<div className="space-y-2 mt-2">
+										{branch.slots.map((slot) => (
+											<div
+												key={slot.slug}
+												className="flex items-center gap-2 min-w-0"
+											>
+												<img
+													src={slot.iconUrl}
+													alt={slot.name}
+													width={36}
+													height={36}
+													loading="lazy"
+													className="w-9 h-9 rounded-lg object-cover bg-[var(--surface-subtle)] shrink-0"
+												/>
+												<div className="min-w-0 flex-1 flex items-center gap-1.5">
+													<span className="text-xs font-bold text-[var(--ink-primary)] tabular-nums shrink-0">
+														×{slot.count}
+													</span>
+													<span
+														title={slot.name}
+														className="text-xs font-medium text-[var(--ink-secondary)] truncate"
+													>
+														{slot.name}
+													</span>
+												</div>
+											</div>
+										))}
+									</div>
+								</div>
+							))}
 						</div>
 					</div>
 
