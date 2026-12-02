@@ -113,7 +113,7 @@ export function HeroBuildCard({
 						<p className="text-xs text-[var(--ink-secondary)] mt-1">
 							{currentBuild
 								? `Phương án: ${currentBuild.title}`
-								: `Chưa có dữ liệu Build khuyên dùng cho ${hero.name}.`}
+								: `Chưa có Build khuyên dùng cho ${hero.name}.`}
 						</p>
 					</div>
 				</div>
@@ -135,8 +135,8 @@ export function HeroBuildCard({
 										aria-selected={selected}
 										onClick={() => setActiveIndex(idx)}
 										className={`h-7 px-2.5 rounded-md text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer ${selected
-												? "bg-[var(--brand-600)] text-white"
-												: "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+											? "bg-[var(--brand-600)] text-white"
+											: "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
 											}`}
 									>
 										{idx + 1}. {b.title}
@@ -291,8 +291,8 @@ export function HeroBuildCard({
 													height={44}
 													loading="lazy"
 													className={`rounded-full object-cover bg-[var(--surface-subtle)] ${idx === 2
-															? "w-11 h-11 ring-2 ring-[var(--brand-600)]"
-															: "w-10 h-10"
+														? "w-11 h-11 ring-2 ring-[var(--brand-600)]"
+														: "w-10 h-10"
 														}`}
 												/>
 												<span className="text-xs font-medium text-[var(--ink-primary)] leading-tight line-clamp-2 max-w-[74px]">
