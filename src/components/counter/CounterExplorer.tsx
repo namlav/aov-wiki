@@ -575,7 +575,7 @@ export function CounterExplorer({
 															return (
 																<div
 																	key={`${matchup.lane}:${pick.hero.slug}`}
-																	className="p-3 sm:p-3.5 rounded-lg bg-[var(--surface-subtle)] flex items-center justify-between gap-3"
+																	className="p-3 sm:p-3.5 rounded-lg bg-[var(--surface-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
 																>
 																	<div className="flex items-center gap-3 min-w-0">
 																		<span className="w-6 text-center text-sm font-extrabold tabular-nums text-[var(--ink-muted)] shrink-0">
@@ -605,9 +605,9 @@ export function CounterExplorer({
 																		</div>
 																	</div>
 
-																	<div className="flex flex-col items-end gap-1.5 shrink-0">
+																	<div className="pl-9 sm:pl-0 flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 sm:gap-1.5 shrink-0">
 																		<PriorityStars priority={pick.priority} />
-																		<div className="flex items-center gap-2.5">
+																		<div className="flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1">
 																			<Link
 																				href={`/build/${pick.hero.slug}`}
 																				className="text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--brand-ink)] hover:underline"

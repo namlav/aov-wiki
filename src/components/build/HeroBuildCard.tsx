@@ -61,7 +61,7 @@ export function HeroBuildCard({
 	}
 
 	const containerClass = isInline
-		? "px-4 sm:px-5 py-4 border-b border-[var(--border-default)] bg-[var(--brand-soft)]/50 animate-panel-reveal"
+		? "px-4 sm:px-5 py-4 border-b border-[var(--border-default)] bg-[var(--brand-100)]/55 animate-panel-reveal"
 		: "bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-6";
 
 	const blockClass = isInline
@@ -89,7 +89,7 @@ export function HeroBuildCard({
 								{hero.roleLabel || "Tướng"}
 							</span>
 							{currentBuild?.lane && (
-								<span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)]">
+								<span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-100)] text-[var(--brand-ink)]">
 									{LANE_LABELS[currentBuild.lane]}
 								</span>
 							)}
@@ -102,12 +102,12 @@ export function HeroBuildCard({
 					</div>
 				</div>
 
-				<div className="flex flex-wrap items-center gap-2 shrink-0">
+				<div className="flex flex-wrap items-center gap-2 max-w-full min-w-0">
 					{builds.length > 1 && (
 						<div
 							role="tablist"
 							aria-label="Chọn phương án Build"
-							className="inline-flex items-center gap-1 p-1 rounded-lg bg-[var(--surface-subtle)]"
+							className="inline-flex items-center gap-1 p-1 rounded-lg bg-[var(--surface-subtle)] max-w-full overflow-x-auto no-scrollbar"
 						>
 							{builds.map((b, idx) => {
 								const selected = idx === activeIndex;
@@ -118,7 +118,7 @@ export function HeroBuildCard({
 										role="tab"
 										aria-selected={selected}
 										onClick={() => setActiveIndex(idx)}
-										className={`h-7 px-2.5 rounded-md text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+										className={`h-7 px-2.5 rounded-md text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
 											selected
 												? "bg-[var(--brand-600)] text-white"
 												: "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -235,8 +235,14 @@ export function HeroBuildCard({
 					</div>
 
 					{/* 2. Phù hiệu (3 chính + 2 phụ) & Phụ trợ */}
-					<div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-						<div className={`${blockClass} lg:col-span-8`}>
+					<div
+						className={
+							isInline
+								? "grid grid-cols-1 gap-3"
+								: "grid grid-cols-1 lg:grid-cols-12 gap-3"
+						}
+					>
+						<div className={`${blockClass} ${isInline ? "" : "lg:col-span-8"}`}>
 							<div className="flex items-center justify-between gap-2 mb-2.5">
 								<span className="text-xs font-bold text-[var(--ink-primary)]">
 									Phù hiệu
@@ -248,7 +254,7 @@ export function HeroBuildCard({
 								)}
 							</div>
 
-							<div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+							<div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4">
 								{/* Nhánh chính 3 bậc */}
 								<div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
 									{currentBuild.mainEnchantments.map((ench, idx) => (
@@ -316,7 +322,7 @@ export function HeroBuildCard({
 						</div>
 
 						{/* Phụ trợ */}
-						<div className={`${blockClass} lg:col-span-4 flex flex-col justify-between`}>
+						<div className={`${blockClass} ${isInline ? "" : "lg:col-span-4"} flex flex-col justify-between`}>
 							<span className="text-xs font-bold text-[var(--ink-primary)] mb-2.5">
 								Phụ trợ
 							</span>
@@ -356,7 +362,7 @@ export function HeroBuildCard({
 							<span className="text-xs font-bold text-[var(--ink-primary)]">
 								Bảng ngọc khuyên dùng
 							</span>
-							<span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)] tabular-nums">
+							<span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--brand-100)] text-[var(--brand-ink)] tabular-nums">
 								Cấp ngọc: {currentBuild.arcanaTotalLevel}
 							</span>
 						</div>

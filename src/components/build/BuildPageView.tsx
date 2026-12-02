@@ -209,7 +209,7 @@ export function BuildPageView({ data }: { data: HeroBuildPageData }) {
 								<Link
 									key={item.lane}
 									href={`/counter?lane=${item.lane}&enemy=${data.hero.slug}`}
-									className="h-8 px-3 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-default)] hover:border-[var(--brand-600)] hover:bg-[var(--brand-soft)] text-xs font-semibold text-[var(--ink-primary)] inline-flex items-center gap-1.5 transition-colors"
+									className="h-8 px-3 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-default)] hover:border-[var(--brand-600)] hover:bg-[var(--brand-100)] text-xs font-semibold text-[var(--ink-primary)] inline-flex items-center gap-1.5 transition-colors"
 								>
 									<span>{LANE_LABELS[item.lane]}</span>
 									<ExternalLinkIcon className="w-3 h-3 text-[var(--brand-ink)]" />
