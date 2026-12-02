@@ -7,6 +7,7 @@ export type AovCategory =
 
 export interface AovEntry {
 	id: string;
+	slug: string;
 	name: string;
 	category: AovCategory;
 	sub: string;
@@ -193,4 +194,57 @@ export interface LaneMatchup {
 	target: CounterHeroInfo;
 	counters: CounterPick[];
 }
+
+export interface BuildCatalogItem {
+	slug: string;
+	name: string;
+	sub: string;
+	iconUrl: string;
+}
+
+export interface BuildItemSlot {
+	slot: 1 | 2 | 3 | 4 | 5 | 6;
+	item: BuildCatalogItem;
+}
+
+export interface BuildEnchantmentSlot {
+	slug: string;
+	name: string;
+	faction: string;
+	factionLabel: string;
+	iconUrl: string;
+}
+
+export interface BuildArcanaSlot {
+	color: "red" | "purple" | "green" | "extra";
+	slug: string;
+	name: string;
+	tier: number;
+	count: number;
+	iconUrl: string;
+}
+
+export interface BuildSpellInfo {
+	slug: string;
+	name: string;
+	cooldown: number | null;
+	description: string | null;
+	iconUrl: string;
+}
+
+export interface HeroBuild {
+	id: string;
+	heroSlug: string;
+	slotOrder: number;
+	title: string;
+	lane: AovLane | null;
+	items: BuildItemSlot[];
+	mainEnchantments: BuildEnchantmentSlot[];
+	subEnchantments: BuildEnchantmentSlot[];
+	arcana: BuildArcanaSlot[];
+	arcanaTotalLevel: number;
+	spell: BuildSpellInfo | null;
+	note: string | null;
+}
+
 
