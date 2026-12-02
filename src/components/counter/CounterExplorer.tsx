@@ -551,6 +551,12 @@ export function CounterExplorer({
 														</p>
 													</div>
 												</div>
+												<Link
+													href={`/build/${activeTargetGroup.target.slug}`}
+													className="h-8 px-3 rounded-lg bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white text-xs font-semibold inline-flex items-center shrink-0 transition-colors"
+												>
+													Xem Build
+												</Link>
 											</div>
 
 											<div className="space-y-5">
@@ -601,13 +607,21 @@ export function CounterExplorer({
 
 																	<div className="flex flex-col items-end gap-1.5 shrink-0">
 																		<PriorityStars priority={pick.priority} />
-																		<button
-																			type="button"
-																			onClick={() => jumpToMyHero(pick.hero.slug)}
-																			className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
-																		>
-																			Xem kèo {pick.hero.name}
-																		</button>
+																		<div className="flex items-center gap-2.5">
+																			<Link
+																				href={`/build/${pick.hero.slug}`}
+																				className="text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--brand-ink)] hover:underline"
+																			>
+																				Xem Build
+																			</Link>
+																			<button
+																				type="button"
+																				onClick={() => jumpToMyHero(pick.hero.slug)}
+																				className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
+																			>
+																				Xem kèo {pick.hero.name}
+																			</button>
+																		</div>
 																	</div>
 																</div>
 															);
@@ -666,6 +680,12 @@ export function CounterExplorer({
 														</p>
 													</div>
 												</div>
+												<Link
+													href={`/build/${activeReverse.hero.slug}`}
+													className="h-8 px-3 rounded-lg bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white text-xs font-semibold inline-flex items-center shrink-0 transition-colors"
+												>
+													Xem Build
+												</Link>
 											</div>
 
 											<div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
