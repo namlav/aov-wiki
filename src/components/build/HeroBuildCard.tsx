@@ -134,11 +134,10 @@ export function HeroBuildCard({
 										role="tab"
 										aria-selected={selected}
 										onClick={() => setActiveIndex(idx)}
-										className={`h-7 px-2.5 rounded-md text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-											selected
+										className={`h-7 px-2.5 rounded-md text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer ${selected
 												? "bg-[var(--brand-600)] text-white"
 												: "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-										}`}
+											}`}
 									>
 										{idx + 1}. {b.title}
 									</button>
@@ -199,7 +198,7 @@ export function HeroBuildCard({
 							Build cho {hero.name} đang được cập nhật
 						</p>
 						<p className="text-xs text-[var(--ink-secondary)] mt-0.5">
-							Dữ liệu trang bị, phù hiệu và bảng ngọc chuẩn meta sẽ sớm hiển thị ngay khi được thêm vào Supabase.
+							Thông tin trang bị, phù hiệu và bảng ngọc chuẩn meta sẽ sớm được cập nhật.
 						</p>
 					</div>
 					{fallbackCounterHref && (
@@ -291,11 +290,10 @@ export function HeroBuildCard({
 													width={44}
 													height={44}
 													loading="lazy"
-													className={`rounded-full object-cover bg-[var(--surface-subtle)] ${
-														idx === 2
+													className={`rounded-full object-cover bg-[var(--surface-subtle)] ${idx === 2
 															? "w-11 h-11 ring-2 ring-[var(--brand-600)]"
 															: "w-10 h-10"
-													}`}
+														}`}
 												/>
 												<span className="text-xs font-medium text-[var(--ink-primary)] leading-tight line-clamp-2 max-w-[74px]">
 													{ench.name}
