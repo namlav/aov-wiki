@@ -52,8 +52,6 @@ next-env.d.ts
 
 # assets
 assets/
-public/images/*
-!public/images/aovwiki-logo.gif
 *.mp4
 #!agent/*.mp4
 
