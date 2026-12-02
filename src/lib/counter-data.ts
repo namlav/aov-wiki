@@ -2,8 +2,10 @@ import { unstable_cache } from "next/cache";
 import {
 	type AovLane,
 	buildR2Url,
-	type CounterHeroInfo,
 	type CounterPick,
+	type HeroSummary,
+	isAovLane,
+	LANE_IDS,
 	type LaneMatchup,
 	ROLE_LABELS,
 } from "@/lib/aov-taxonomy";
@@ -30,18 +32,12 @@ interface RawCounterRow {
 	note: string | null;
 }
 
-const VALID_LANES: AovLane[] = ["top", "jungle", "mid", "adc", "support"];
-
-function isValidLane(value: string): value is AovLane {
-	return (VALID_LANES as string[]).includes(value);
-}
-
 function toCounterHero(
 	slug: string,
 	name: string,
 	role: string | null,
 	iconPath: string
-): CounterHeroInfo {
+): HeroSummary {
 	const normalizedRole = role ?? "";
 	return {
 		slug,
@@ -106,7 +102,7 @@ async function fetchHeroCountersRaw(): Promise<CounterCatalog> {
 		return { lanes, siteLogoUrl };
 	}
 
-	const heroMap = new Map<string, CounterHeroInfo>();
+	const heroMap = new Map<string, HeroSummary>();
 	for (const row of heroesRes.data as RawHeroRow[]) {
 		heroMap.set(
 			row.slug,
@@ -123,7 +119,7 @@ async function fetchHeroCountersRaw(): Promise<CounterCatalog> {
 	]);
 
 	for (const row of countersRes.data as RawCounterRow[]) {
-		if (!isValidLane(row.lane)) continue;
+		if (!isAovLane(row.lane)) continue;
 		const targetHero = heroMap.get(row.target_hero_slug);
 		const counterHero = heroMap.get(row.counter_hero_slug);
 		if (!targetHero || !counterHero) continue;
@@ -141,7 +137,7 @@ async function fetchHeroCountersRaw(): Promise<CounterCatalog> {
 		laneGroup.set(row.target_hero_slug, existing);
 	}
 
-	for (const lane of VALID_LANES) {
+	for (const lane of LANE_IDS) {
 		const laneGroup = grouped.get(lane);
 		if (!laneGroup) continue;
 		for (const [targetSlug, picks] of laneGroup.entries()) {
@@ -164,12 +160,8 @@ async function fetchHeroCountersRaw(): Promise<CounterCatalog> {
 	};
 }
 
-const loadHeroCountersCached = unstable_cache(
+export const loadHeroCounters = unstable_cache(
 	fetchHeroCountersRaw,
 	["hero-counters-catalog-v1"],
 	{ revalidate: 60 }
 );
-
-export async function loadHeroCounters(): Promise<CounterCatalog> {
-	return loadHeroCountersCached();
-}

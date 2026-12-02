@@ -1,7 +1,7 @@
 import { StarIcon } from "@/components/Icons";
 import {
 	type AovLane,
-	type CounterHeroInfo,
+	type HeroSummary,
 	type LaneMatchup,
 	LANE_META,
 } from "@/lib/aov-taxonomy";
@@ -10,15 +10,15 @@ export type CounterLaneFilter = "all" | AovLane;
 export type CounterViewMode = "vs" | "my" | "sheet";
 
 export interface TargetHeroGroup {
-	target: CounterHeroInfo;
+	target: HeroSummary;
 	matchups: LaneMatchup[];
 }
 
 export interface ReverseCounterEntry {
-	hero: CounterHeroInfo;
+	hero: HeroSummary;
 	beats: {
 		lane: AovLane;
-		target: CounterHeroInfo;
+		target: HeroSummary;
 		priority: 1 | 2 | 3;
 	}[];
 }
@@ -109,7 +109,7 @@ export function HeroSelectorGrid({
 }: {
 	title: string;
 	subtitle: string;
-	heroes: CounterHeroInfo[];
+	heroes: HeroSummary[];
 	selectedSlug?: string;
 	emptyMessage: string;
 	onSelect: (slug: string) => void;

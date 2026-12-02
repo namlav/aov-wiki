@@ -134,7 +134,7 @@ export function LiquidHero({
 								</label>
 								<input
 									id="aov-search-input"
-									type="search"
+									type="text"
 									value={query}
 									onFocus={() => setSearchOpen(true)}
 									onChange={(e) => {

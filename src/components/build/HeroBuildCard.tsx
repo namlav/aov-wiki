@@ -13,6 +13,7 @@ import {
 	type HeroBuild,
 	LANE_LABELS,
 } from "@/lib/aov-taxonomy";
+import { useCopyFeedback } from "@/lib/use-copy-feedback";
 
 interface HeroBuildCardProps {
 	hero: {
@@ -66,7 +67,7 @@ export function HeroBuildCard({
 	fallbackCounterHref,
 }: HeroBuildCardProps) {
 	const [activeIndex, setActiveIndex] = useState(0);
-	const [copied, setCopied] = useState(false);
+	const { copied, copy } = useCopyFeedback();
 
 	useEffect(() => {
 		setActiveIndex(0);
@@ -74,16 +75,6 @@ export function HeroBuildCard({
 
 	const currentBuild = builds[activeIndex] ?? builds[0] ?? null;
 	const isInline = variant === "inline";
-
-	async function handleCopyLink() {
-		try {
-			await navigator.clipboard.writeText(window.location.href);
-			setCopied(true);
-			window.setTimeout(() => setCopied(false), 1800);
-		} catch {
-			// Clipboard API unavailable
-		}
-	}
 
 	const containerClass = isInline
 		? "px-4 sm:px-5 py-4 border-b border-[var(--border-default)] bg-[var(--brand-100)]/55 animate-panel-reveal"
@@ -179,7 +170,7 @@ export function HeroBuildCard({
 					) : (
 						<button
 							type="button"
-							onClick={handleCopyLink}
+							onClick={() => copy(window.location.href)}
 							className="h-9 px-3 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-default)] hover:bg-[var(--surface-hover)] text-xs font-semibold text-[var(--ink-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
 						>
 							{copied ? (

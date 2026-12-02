@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { CATEGORY_META, type AovCategory } from "@/lib/aov-taxonomy";
 
-export type AovSectionNavItem = "all" | "counter" | "builds" | AovCategory;
+type AovSectionNavItem = "all" | "counter" | "builds" | AovCategory;
 
 interface AovSectionNavProps {
 	activeItem: AovSectionNavItem;

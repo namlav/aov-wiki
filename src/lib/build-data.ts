@@ -1,20 +1,17 @@
 import { unstable_cache } from "next/cache";
 import { loadAovPortalData } from "@/lib/aov-data";
-import type { AovLane, HeroBuild } from "@/lib/aov-taxonomy";
+import {
+	type AovLane,
+	type HeroBuild,
+	type HeroSummary,
+	isAovLane,
+} from "@/lib/aov-taxonomy";
 import { getSupabaseClient } from "@/lib/supabase";
 
-export interface HeroBuildSummary {
-	slug: string;
-	name: string;
-	role: string;
-	roleLabel: string;
-	iconUrl: string;
-}
-
 export interface HeroBuildPageData {
-	hero: HeroBuildSummary;
+	hero: HeroSummary;
 	builds: HeroBuild[];
-	allHeroes: HeroBuildSummary[];
+	allHeroes: HeroSummary[];
 	countersByLane: { lane: AovLane; counterCount: number }[];
 	siteLogoUrl: string;
 }
@@ -24,16 +21,8 @@ interface CounterLaneRow {
 	target_hero_slug: string;
 }
 
-const VALID_LANES = new Set<AovLane>([
-	"top",
-	"jungle",
-	"mid",
-	"adc",
-	"support",
-]);
-
-export interface CachedBuildDirectory {
-	allHeroes: HeroBuildSummary[];
+interface CachedBuildDirectory {
+	allHeroes: HeroSummary[];
 	buildsByHero: Record<string, HeroBuild[]>;
 	counterLanesByHero: Record<string, { lane: AovLane; counterCount: number }[]>;
 	siteLogoUrl: string;
@@ -52,7 +41,7 @@ async function fetchBuildDirectoryRaw(): Promise<CachedBuildDirectory> {
 		})(),
 	]);
 
-	const allHeroes: HeroBuildSummary[] = portal.catalog.heroes
+	const allHeroes: HeroSummary[] = portal.catalog.heroes
 		.map((h) => ({
 			slug: h.slug,
 			name: h.name,
@@ -69,8 +58,8 @@ async function fetchBuildDirectoryRaw(): Promise<CachedBuildDirectory> {
 	if (countersRes && !countersRes.error && Array.isArray(countersRes.data)) {
 		const counts = new Map<string, Map<AovLane, number>>();
 		for (const row of countersRes.data as CounterLaneRow[]) {
-			if (!VALID_LANES.has(row.lane as AovLane)) continue;
-			const lane = row.lane as AovLane;
+			if (!isAovLane(row.lane)) continue;
+			const lane = row.lane;
 			const byLane = counts.get(row.target_hero_slug) ?? new Map<AovLane, number>();
 			byLane.set(lane, (byLane.get(lane) ?? 0) + 1);
 			counts.set(row.target_hero_slug, byLane);
@@ -90,20 +79,16 @@ async function fetchBuildDirectoryRaw(): Promise<CachedBuildDirectory> {
 	};
 }
 
-const loadBuildDirectoryCached = unstable_cache(
+export const loadBuildDirectory = unstable_cache(
 	fetchBuildDirectoryRaw,
 	["hero-build-catalog-v1"],
 	{ revalidate: 60 }
 );
 
-export async function loadBuildDirectory(): Promise<CachedBuildDirectory> {
-	return loadBuildDirectoryCached();
-}
-
 export async function loadHeroBuildPageData(
 	slug: string
 ): Promise<HeroBuildPageData | null> {
-	const directory = await loadBuildDirectoryCached();
+	const directory = await loadBuildDirectory();
 	const normalizedSlug = slug.trim().toLowerCase();
 	const hero = directory.allHeroes.find((h) => h.slug === normalizedSlug);
 	if (!hero) return null;

@@ -6,11 +6,10 @@ import { CloseIcon, SearchIcon } from "@/components/Icons";
 import { AovSectionNav } from "@/components/layout/AovSectionNav";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { LiquidEmeraldStage } from "@/components/layout/LiquidEmeraldStage";
-import { normalizeVietnamese, ROLE_LABELS } from "@/lib/aov-taxonomy";
-import type { HeroBuildSummary } from "@/lib/build-data";
+import { type HeroSummary, normalizeVietnamese, ROLE_LABELS } from "@/lib/aov-taxonomy";
 
 interface BuildDirectoryViewProps {
-	allHeroes: HeroBuildSummary[];
+	allHeroes: HeroSummary[];
 	heroSlugsWithBuilds: string[];
 	siteLogoUrl: string;
 }

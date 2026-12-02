@@ -27,14 +27,14 @@ import { BrandLogo } from "@/components/layout/BrandLogo";
 import { LiquidEmeraldStage } from "@/components/layout/LiquidEmeraldStage";
 import {
 	type AovLane,
+	LANE_IDS,
 	type LaneMatchup,
 	LANE_LABELS,
 	LANE_META,
 	normalizeVietnamese,
 } from "@/lib/aov-taxonomy";
 import type { CounterCatalog } from "@/lib/counter-data";
-
-export type { CounterLaneFilter, CounterViewMode };
+import { useCopyFeedback } from "@/lib/use-copy-feedback";
 
 interface CounterExplorerProps {
 	catalog: CounterCatalog;
@@ -42,8 +42,6 @@ interface CounterExplorerProps {
 	initialHeroSlug?: string;
 	initialMode: CounterViewMode;
 }
-
-const LANE_ORDER: AovLane[] = ["top", "jungle", "mid", "adc", "support"];
 
 function groupMatchupsByTarget(matchups: LaneMatchup[]): TargetHeroGroup[] {
 	const map = new Map<string, TargetHeroGroup>();
@@ -67,23 +65,18 @@ export function CounterExplorer({
 	const [activeLane, setActiveLane] = useState<CounterLaneFilter>(initialLane);
 	const [mode, setMode] = useState<CounterViewMode>(initialMode);
 	const [search, setSearch] = useState("");
-	const [copied, setCopied] = useState(false);
+	const { copied, copy } = useCopyFeedback();
 
 	const allMatchups = useMemo<LaneMatchup[]>(
-		() => LANE_ORDER.flatMap((lane) => catalog.lanes[lane] ?? []),
+		() => LANE_IDS.flatMap((lane) => catalog.lanes[lane] ?? []),
 		[catalog]
 	);
 
-	const allUniqueTargetCount = useMemo(
-		() => new Set(allMatchups.map((m) => m.target.slug)).size,
-		[allMatchups]
-	);
+	const allUniqueTargetCount = new Set(allMatchups.map((m) => m.target.slug))
+		.size;
 
-	const laneMatchups = useMemo<LaneMatchup[]>(
-		() =>
-			activeLane === "all" ? allMatchups : (catalog.lanes[activeLane] ?? []),
-		[activeLane, allMatchups, catalog]
-	);
+	const laneMatchups =
+		activeLane === "all" ? allMatchups : (catalog.lanes[activeLane] ?? []);
 
 	const targetGroups = useMemo<TargetHeroGroup[]>(
 		() => groupMatchupsByTarget(laneMatchups),
@@ -249,36 +242,19 @@ export function CounterExplorer({
 		);
 	}, [reverseEntries, normalizedQuery]);
 
-	const activeTargetGroup = useMemo<TargetHeroGroup | null>(() => {
-		return (
-			targetGroups.find((g) => g.target.slug === selectedSlug) ??
-			targetGroups[0] ??
-			null
-		);
-	}, [targetGroups, selectedSlug]);
+	const activeTargetGroup: TargetHeroGroup | null =
+		targetGroups.find((g) => g.target.slug === selectedSlug) ??
+		targetGroups[0] ??
+		null;
 
-	const activeReverse = useMemo<ReverseCounterEntry | null>(() => {
-		return (
-			reverseEntries.find((e) => e.hero.slug === selectedSlug) ??
-			reverseEntries[0] ??
-			null
-		);
-	}, [reverseEntries, selectedSlug]);
+	const activeReverse: ReverseCounterEntry | null =
+		reverseEntries.find((e) => e.hero.slug === selectedSlug) ??
+		reverseEntries[0] ??
+		null;
 
-	const myHeroWeaknessesList = useMemo<LaneMatchup[]>(() => {
-		if (!activeReverse) return [];
-		return laneMatchups.filter((m) => m.target.slug === activeReverse.hero.slug);
-	}, [laneMatchups, activeReverse]);
-
-	const handleCopyShareLink = async () => {
-		try {
-			await navigator.clipboard.writeText(window.location.href);
-			setCopied(true);
-			window.setTimeout(() => setCopied(false), 1800);
-		} catch {
-			// Clipboard API unavailable in restricted contexts
-		}
-	};
+	const myHeroWeaknessesList: LaneMatchup[] = activeReverse
+		? laneMatchups.filter((m) => m.target.slug === activeReverse.hero.slug)
+		: [];
 
 	const laneTabs: { id: CounterLaneFilter; label: string; count: number }[] = [
 		{ id: "all", label: "Tất cả", count: allUniqueTargetCount },
@@ -299,9 +275,9 @@ export function CounterExplorer({
 				}
 			: (LANE_META.find((l) => l.id === activeLane) ?? LANE_META[0]);
 
-	const totalLaneSuggestions = useMemo(
-		() => laneMatchups.reduce((sum, m) => sum + m.counters.length, 0),
-		[laneMatchups]
+	const totalLaneSuggestions = laneMatchups.reduce(
+		(sum, m) => sum + m.counters.length,
+		0
 	);
 
 	return (
@@ -445,7 +421,7 @@ export function CounterExplorer({
 
 						<button
 							type="button"
-							onClick={handleCopyShareLink}
+							onClick={() => copy(window.location.href)}
 							className="h-9 px-3 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-default)] hover:bg-[var(--surface-hover)] text-xs font-semibold text-[var(--ink-primary)] inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
 						>
 							{copied ? (

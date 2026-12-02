@@ -1,21 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { CheckIcon, CopyIcon } from "@/components/Icons";
 import { NAMLAV_PROFILE } from "@/data/namlav-links";
+import { useCopyFeedback } from "@/lib/use-copy-feedback";
 
 export function DonateCard({ donateQrUrl }: { donateQrUrl: string }) {
-	const [copied, setCopied] = useState(false);
-
-	async function handleCopyAccount() {
-		try {
-			await navigator.clipboard.writeText(NAMLAV_PROFILE.donateAccountNumber);
-			setCopied(true);
-			setTimeout(() => setCopied(false), 2000);
-		} catch {
-			// Clipboard API may be unavailable
-		}
-	}
+	const { copied, copy } = useCopyFeedback(2000);
 
 	return (
 		<section
@@ -54,7 +44,7 @@ export function DonateCard({ donateQrUrl }: { donateQrUrl: string }) {
 				</div>
 				<button
 					type="button"
-					onClick={handleCopyAccount}
+					onClick={() => copy(NAMLAV_PROFILE.donateAccountNumber)}
 					className="h-8 px-2.5 rounded-md border border-[var(--border-default)] bg-[var(--surface-subtle)] hover:bg-[var(--brand-100)] hover:border-[var(--brand-500)] text-xs font-semibold text-[var(--ink-primary)] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
 				>
 					{copied ? (

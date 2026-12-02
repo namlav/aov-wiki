@@ -57,17 +57,10 @@ export interface BuildLookupMaps {
 	spells: Map<string, BuildSpellInfo>;
 }
 
-const VALID_LANES = new Set<AovLane>([
-	"top",
-	"jungle",
-	"mid",
-	"adc",
-	"support",
-]);
-
 function normalizeLane(lane: string | null): AovLane | null {
-	if (lane && VALID_LANES.has(lane as AovLane)) return lane as AovLane;
-	return null;
+	return lane && /^(top|jungle|mid|adc|support)$/.test(lane)
+		? (lane as AovLane)
+		: null;
 }
 
 const ARCANA_BRANCH_RANK: Record<BuildArcanaSlot["color"], number> = {

@@ -13,7 +13,7 @@ export type SocialPlatform =
 	| "paypal"
 	| "patreon";
 
-export interface CreatorLink {
+interface CreatorLink {
 	id: string;
 	label: string;
 	href: string;

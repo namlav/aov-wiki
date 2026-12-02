@@ -12,19 +12,10 @@ export function SiteHeader({ activeSection = "wiki" }: SiteHeaderProps) {
 	const [theme, setTheme] = useState<"light" | "dark">("light");
 
 	useEffect(() => {
-		const syncTheme = () => {
-			const current = document.documentElement.dataset.theme;
-			if (current === "dark" || current === "light") {
-				setTheme(current);
-			}
-		};
-		syncTheme();
-		const observer = new MutationObserver(syncTheme);
-		observer.observe(document.documentElement, {
-			attributes: true,
-			attributeFilter: ["data-theme"],
-		});
-		return () => observer.disconnect();
+		const current = document.documentElement.dataset.theme;
+		if (current === "dark" || current === "light") {
+			setTheme(current);
+		}
 	}, []);
 
 	function toggleTheme() {

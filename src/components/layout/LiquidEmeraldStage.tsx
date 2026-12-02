@@ -31,21 +31,14 @@ export function LiquidEmeraldStage({
 		</div>
 	);
 
-	const combinedClassName = `liquid-emerald-stage ${className}`.trim();
-
-	if (as === "section") {
-		return (
-			<section onPointerMove={handlePointerMove} className={combinedClassName}>
-				{orbs}
-				{children}
-			</section>
-		);
-	}
-
+	const Tag = as;
 	return (
-		<div onPointerMove={handlePointerMove} className={combinedClassName}>
+		<Tag
+			onPointerMove={handlePointerMove}
+			className={`liquid-emerald-stage ${className}`.trim()}
+		>
 			{orbs}
 			{children}
-		</div>
+		</Tag>
 	);
 }

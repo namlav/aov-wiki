@@ -19,7 +19,7 @@ import {
 } from "@/lib/build-resolver";
 import { getSupabaseClient } from "@/lib/supabase";
 
-export interface PortalData {
+interface PortalData {
 	catalog: AovCatalog;
 	brandMedia: BrandMedia;
 	buildsByHero: Record<string, HeroBuild[]>;
@@ -83,9 +83,7 @@ interface SiteAssetRow {
 	icon_path: string;
 }
 
-export const HERO_BUILD_COLUMNS = "*";
-
-export function buildCatalogLookupMaps(
+function buildCatalogLookupMaps(
 	items: AovEntry[],
 	enchantments: AovEntry[],
 	arcana: AovEntry[],
@@ -199,7 +197,7 @@ export async function loadAovPortalData(): Promise<PortalData> {
 				.in("key", ["site_logo", "site_qr", "donate_qr"]),
 			supabase
 				.from("hero_builds")
-				.select(HERO_BUILD_COLUMNS)
+				.select("*")
 				.order("slot_order", { ascending: true })
 				.limit(1000),
 		]);
