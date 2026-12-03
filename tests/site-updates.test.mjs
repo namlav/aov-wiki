@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+	getMaxUpdateId,
 	normalizeSiteUpdates,
 	UPDATE_CATEGORY_LABELS,
 } from "../src/lib/site-updates-format.ts";
@@ -124,6 +125,16 @@ test("sanitizes link_url against unsafe protocols and defaults link_label", () =
 			published_at: "2026-12-03T10:00:00Z",
 			is_published: true,
 		},
+		{
+			id: 15,
+			title: "Backslash relative bypass",
+			content: "Mô tả",
+			category: "other",
+			link_url: "/\\evil.example/phish",
+			link_label: null,
+			published_at: "2026-12-03T10:00:00Z",
+			is_published: true,
+		},
 	];
 	const result = normalizeSiteUpdates(rows);
 	assert.equal(result[0].linkUrl, "/build/hayate");
@@ -133,6 +144,7 @@ test("sanitizes link_url against unsafe protocols and defaults link_label", () =
 	assert.equal(result[2].linkUrl, null);
 	assert.equal(result[3].linkUrl, null);
 	assert.equal(result[4].linkUrl, null);
+	assert.equal(result[5].linkUrl, null);
 });
 
 test("maps categories with fallback to other and formats date in Asia/Ho_Chi_Minh", () => {
@@ -160,6 +172,16 @@ test("maps categories with fallback to other and formats date in Asia/Ho_Chi_Min
 			published_at: "not-a-date",
 			is_published: true,
 		},
+		{
+			id: 22,
+			title: "Prototype key",
+			content: "Nội dung",
+			category: "constructor",
+			link_url: null,
+			link_label: null,
+			published_at: "2026-12-03T10:00:00Z",
+			is_published: true,
+		},
 	];
 	const result = normalizeSiteUpdates(rows);
 	assert.equal(result[0].category, "other");
@@ -169,4 +191,75 @@ test("maps categories with fallback to other and formats date in Asia/Ho_Chi_Min
 	assert.equal(result[1].category, "counter");
 	assert.equal(result[1].categoryLabel, "Khắc chế");
 	assert.equal(result[1].dateLabel, "");
+	assert.equal(result[2].category, "other");
+	assert.equal(result[2].categoryLabel, "Cập nhật");
+});
+
+test("skips blank content, invalid ids, honors non-positive limit, and computes max update ID", () => {
+	const rows = [
+		{
+			id: 100,
+			title: "Blank content",
+			content: "   ",
+			category: "other",
+			link_url: null,
+			link_label: null,
+			published_at: "2026-12-03T10:00:00Z",
+			is_published: true,
+		},
+		{
+			id: 0,
+			title: "Zero ID",
+			content: "Hợp lệ",
+			category: "other",
+			link_url: null,
+			link_label: null,
+			published_at: "2026-12-03T10:00:00Z",
+			is_published: true,
+		},
+		{
+			id: -5,
+			title: "Negative ID",
+			content: "Hợp lệ",
+			category: "other",
+			link_url: null,
+			link_label: null,
+			published_at: "2026-12-03T10:00:00Z",
+			is_published: true,
+		},
+		{
+			id: 1.5,
+			title: "Float ID",
+			content: "Hợp lệ",
+			category: "other",
+			link_url: null,
+			link_label: null,
+			published_at: "2026-12-03T10:00:00Z",
+			is_published: true,
+		},
+	];
+	assert.deepEqual(normalizeSiteUpdates(rows), []);
+	assert.deepEqual(
+		normalizeSiteUpdates(
+			[
+				{
+					id: 30,
+					title: "Valid",
+					content: "Nội dung",
+					category: "build",
+					link_url: null,
+					link_label: null,
+					published_at: "2026-12-03T10:00:00Z",
+					is_published: true,
+				},
+			],
+			0
+		),
+		[]
+	);
+	assert.equal(getMaxUpdateId([]), 0);
+	assert.equal(
+		getMaxUpdateId([{ id: 4 }, { id: 7 }, { id: 5 }]),
+		7
+	);
 });

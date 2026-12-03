@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BellIcon, BrandCrestIcon, MoonIcon, SunIcon } from "@/components/Icons";
 import { UpdatesDialog } from "@/components/layout/UpdatesDialog";
-import type { SiteUpdateItem } from "@/lib/site-updates-format";
+import { getMaxUpdateId, type SiteUpdateItem } from "@/lib/site-updates-format";
 
 interface SiteHeaderProps {
 	activeSection?: "wiki" | "counter" | "build";
@@ -43,62 +43,87 @@ export function SiteHeader({ activeSection = "wiki" }: SiteHeaderProps) {
 	const [lastSeenId, setLastSeenId] = useState(0);
 	const [lastSeenBeforeOpen, setLastSeenBeforeOpen] = useState(0);
 	const dialogRef = useRef<HTMLDialogElement>(null);
+	const inFlightRef = useRef(false);
+	const activeControllerRef = useRef<AbortController | null>(null);
 
-	function applyUpdatesResult(items: SiteUpdateItem[] | null) {
-		setLoadingUpdates(false);
-		if (!items) return;
-		setUpdates(items);
-		const storedLastSeen = readLastSeenId();
-		if (dialogRef.current?.open && items[0]?.id) {
-			const latest = items[0].id;
-			setLastSeenId(latest);
-			try {
-				window.localStorage.setItem(LAST_SEEN_KEY, String(latest));
-			} catch {
-				// Ignore storage failures
-			}
-		} else {
-			setLastSeenId(storedLastSeen);
+	const persistLastSeen = useCallback((candidateId: number) => {
+		const nextId = Math.max(readLastSeenId(), candidateId);
+		if (nextId <= 0) return;
+		setLastSeenId((prev) => Math.max(prev, nextId));
+		try {
+			window.localStorage.setItem(LAST_SEEN_KEY, String(nextId));
+		} catch {
+			// Ignore storage failures
 		}
-	}
+	}, []);
+
+	const applyUpdatesResult = useCallback(
+		(items: SiteUpdateItem[] | null) => {
+			setLoadingUpdates(false);
+			if (!items) return;
+			setUpdates(items);
+			const maxId = getMaxUpdateId(items);
+			if (dialogRef.current?.open && maxId > 0) {
+				persistLastSeen(maxId);
+			} else {
+				const stored = readLastSeenId();
+				if (stored > 0) {
+					setLastSeenId((prev) => Math.max(prev, stored));
+				}
+			}
+		},
+		[persistLastSeen]
+	);
+
+	const triggerUpdatesFetch = useCallback(() => {
+		if (inFlightRef.current) return;
+		inFlightRef.current = true;
+		const controller = new AbortController();
+		activeControllerRef.current = controller;
+		void loadUpdatesFromApi(controller.signal).then((items) => {
+			if (activeControllerRef.current === controller) {
+				inFlightRef.current = false;
+				activeControllerRef.current = null;
+			}
+			if (!controller.signal.aborted) {
+				applyUpdatesResult(items);
+			}
+		});
+	}, [applyUpdatesResult]);
 
 	useEffect(() => {
-		const controller = new AbortController();
 		const rafId = window.requestAnimationFrame(() => {
 			const current = document.documentElement.dataset.theme;
 			if (current === "dark" || current === "light") {
 				setTheme(current);
 			}
-			setLastSeenId(readLastSeenId());
-		});
-		void loadUpdatesFromApi(controller.signal).then((items) => {
-			if (!controller.signal.aborted) {
-				applyUpdatesResult(items);
+			const stored = readLastSeenId();
+			if (stored > 0) {
+				setLastSeenId((prev) => Math.max(prev, stored));
 			}
 		});
+		triggerUpdatesFetch();
 		return () => {
 			window.cancelAnimationFrame(rafId);
-			controller.abort();
+			activeControllerRef.current?.abort();
+			activeControllerRef.current = null;
+			inFlightRef.current = false;
 		};
-	}, []);
+	}, [triggerUpdatesFetch]);
 
 	function handleOpenUpdates() {
-		setLastSeenBeforeOpen(lastSeenId);
+		const currentSeen = Math.max(lastSeenId, readLastSeenId());
+		setLastSeenBeforeOpen(currentSeen);
 		const dialog = dialogRef.current;
 		if (dialog && !dialog.open) {
 			dialog.showModal();
 		}
-		const latest = updates[0]?.id ?? 0;
-		if (latest > 0) {
-			setLastSeenId(latest);
-			try {
-				window.localStorage.setItem(LAST_SEEN_KEY, String(latest));
-			} catch {
-				// Ignore storage failures
-			}
-		} else {
+		const maxId = getMaxUpdateId(updates);
+		if (maxId > 0) {
+			persistLastSeen(Math.max(currentSeen, maxId));
+		} else if (!inFlightRef.current) {
 			setLoadingUpdates(true);
-			void loadUpdatesFromApi().then(applyUpdatesResult);
+			triggerUpdatesFetch();
 		}
 	}
 
@@ -106,7 +131,7 @@ export function SiteHeader({ activeSection = "wiki" }: SiteHeaderProps) {
 		dialogRef.current?.close();
 	}
 
-	const hasUnread = updates.length > 0 && updates[0].id > lastSeenId;
+	const hasUnread = getMaxUpdateId(updates) > lastSeenId;
 
 	function toggleTheme() {
 		const next = theme === "light" ? "dark" : "light";

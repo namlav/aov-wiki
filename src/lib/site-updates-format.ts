@@ -47,7 +47,7 @@ const DATE_FORMATTER = new Intl.DateTimeFormat("vi-VN", {
 
 function normalizeCategory(raw: string | null | undefined): SiteUpdateCategory {
 	const key = (raw ?? "").trim().toLowerCase();
-	if (key in UPDATE_CATEGORY_LABELS) {
+	if (Object.hasOwn(UPDATE_CATEGORY_LABELS, key)) {
 		return key as SiteUpdateCategory;
 	}
 	return "other";
@@ -56,7 +56,11 @@ function normalizeCategory(raw: string | null | undefined): SiteUpdateCategory {
 function sanitizeUpdateLink(raw: string | null | undefined): string | null {
 	const trimmed = (raw ?? "").trim();
 	if (!trimmed) return null;
-	if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+	if (
+		trimmed.startsWith("/") &&
+		!trimmed.startsWith("//") &&
+		!trimmed.startsWith("/\\")
+	) {
 		return trimmed;
 	}
 	try {
@@ -77,18 +81,24 @@ function formatVietnamDate(iso: string | null | undefined): string {
 	return DATE_FORMATTER.format(date);
 }
 
+export function getMaxUpdateId(items: Pick<SiteUpdateItem, "id">[]): number {
+	return items.reduce((max, item) => (item.id > max ? item.id : max), 0);
+}
+
 export function normalizeSiteUpdates(
 	rows: RawSiteUpdateRow[] | null | undefined,
 	limit = 30
 ): SiteUpdateItem[] {
-	if (!rows || rows.length === 0) return [];
+	if (!rows || rows.length === 0 || limit <= 0) return [];
 
 	const items: SiteUpdateItem[] = [];
 	for (const row of rows) {
 		if (row.is_published === false) continue;
 		const title = (row.title ?? "").trim();
 		const content = (row.content ?? "").trim();
-		if (!title || !content || !Number.isFinite(row.id)) continue;
+		if (!title || !content || !Number.isInteger(row.id) || row.id <= 0) {
+			continue;
+		}
 
 		const category = normalizeCategory(row.category);
 		items.push({
