@@ -111,11 +111,18 @@ export function HeroBuildCard({
 	const translateRefs = useMemo<TranslateRef[]>(() => {
 		if (locale === "vi" || builds.length === 0) return [];
 		return builds
-			.filter((b) => Boolean(b.id))
+			.filter((b) => {
+				if (!b.id) return false;
+				const trimmedTitle = b.title?.trim() ?? "";
+				const hasCustomTitle =
+					trimmedTitle.length > 0 && !GENERIC_BUILD_TITLE_RE.test(trimmedTitle);
+				const hasNote = Boolean(b.note?.trim());
+				return hasCustomTitle || hasNote;
+			})
 			.map((b) => ({ table: "hero_builds" as const, id: b.id }));
 	}, [locale, builds]);
 
-	const { getField } = useDynamicTranslations(translateRefs);
+	const { getField, isTranslating } = useDynamicTranslations(translateRefs);
 
 	const currentBuild = builds[activeIndex] ?? builds[0] ?? null;
 	const isInline = variant === "inline";
@@ -149,10 +156,17 @@ export function HeroBuildCard({
 				builds.findIndex((b) => b.id === currentBuild.id)
 			)
 		: "";
+	const rawBuildNote = currentBuild?.note?.trim() ?? "";
 	const currentBuildNote =
-		currentBuild?.note && currentBuild.note.trim()
-			? getField("hero_builds", currentBuild.id, "note", currentBuild.note)
+		currentBuild && rawBuildNote
+			? getField("hero_builds", currentBuild.id, "note", rawBuildNote)
 			: null;
+	const hasTranslatedNote = Boolean(
+		locale !== "vi" &&
+			rawBuildNote &&
+			currentBuildNote &&
+			currentBuildNote.trim() !== rawBuildNote
+	);
 
 	const factionKey = (
 		currentBuild?.mainEnchantments[0]?.faction ?? ""
@@ -314,7 +328,7 @@ export function HeroBuildCard({
 							{messages.builds.noHeroBuildsDesc}
 						</p>
 					</div>
-					{fallbackCounterHref && (
+					{fallbackCounterHref && !isInline && (
 						<Link
 							href={fallbackCounterHref}
 							className="h-8 px-3 rounded-lg bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white text-xs font-semibold inline-flex items-center shrink-0 self-start sm:self-center transition-colors"
@@ -344,9 +358,14 @@ export function HeroBuildCard({
 									item.i18n,
 									locale
 								);
+								const itemTooltip =
+									typeof item.price === "number" && item.price > 0
+										? `${itemName} · ${item.price} ${messages.common.goldUnit}`
+										: itemName;
 								return (
 									<div
 										key={`${slot}:${item.slug}`}
+										title={itemTooltip}
 										className="flex flex-col items-center text-center gap-1.5"
 									>
 										<div className="relative">
@@ -393,7 +412,10 @@ export function HeroBuildCard({
 
 							<div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4">
 								{/* Main Path 3 tiers */}
-								<div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
+								<div
+									aria-label={messages.builds.mainPathLabel}
+									className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0"
+								>
 									{currentBuild.mainEnchantments.map((ench, idx) => {
 										const enchName = resolveLocalizedName(
 											ench.name,
@@ -440,7 +462,10 @@ export function HeroBuildCard({
 											className="hidden sm:block w-px h-12 bg-[var(--border-default)] shrink-0"
 										/>
 										{/* Sub Path 2 slots */}
-										<div className="flex items-center gap-3 shrink-0">
+										<div
+											aria-label={messages.builds.subPathLabel}
+											className="flex items-center gap-3 shrink-0"
+										>
 											{currentBuild.subEnchantments.map((ench, idx) => {
 												const enchName = resolveLocalizedName(
 													ench.name,
@@ -596,11 +621,25 @@ export function HeroBuildCard({
 					</div>
 
 					{currentBuildNote && (
-						<p className="text-xs text-[var(--ink-secondary)] px-1">
-							<span className="font-semibold text-[var(--brand-ink)]">
-								{messages.builds.noteTitle}
+						<p className="text-xs text-[var(--ink-secondary)] px-1 flex flex-wrap items-center gap-1.5">
+							<span>
+								<span className="font-semibold text-[var(--brand-ink)]">
+									{messages.builds.noteTitle}
+								</span>
+								{currentBuildNote}
 							</span>
-							{currentBuildNote}
+							{locale !== "vi" &&
+								(isTranslating ? (
+									<span className="px-1.5 py-0.5 rounded text-xs font-medium bg-[var(--surface-subtle)] text-[var(--ink-muted)]">
+										{messages.common.autoTranslating}
+									</span>
+								) : (
+									hasTranslatedNote && (
+										<span className="px-1.5 py-0.5 rounded text-xs font-medium bg-[var(--surface-subtle)] text-[var(--ink-muted)]">
+											{messages.common.autoTranslatedBadge}
+										</span>
+									)
+								))}
 						</p>
 					)}
 				</div>
