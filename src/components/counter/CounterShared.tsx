@@ -104,6 +104,7 @@ export function HeroSelectorGrid({
 	heroes,
 	selectedSlug,
 	emptyMessage,
+	prioritizeOnMobile = false,
 	onSelect,
 	onResetSearch,
 }: {
@@ -112,11 +113,16 @@ export function HeroSelectorGrid({
 	heroes: HeroSummary[];
 	selectedSlug?: string;
 	emptyMessage: string;
+	prioritizeOnMobile?: boolean;
 	onSelect: (slug: string) => void;
 	onResetSearch: () => void;
 }) {
 	return (
-		<section className="order-2 lg:order-1 lg:col-span-5 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4">
+		<section
+			className={`${
+				prioritizeOnMobile ? "order-1" : "order-2"
+			} lg:order-1 lg:col-span-5 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4`}
+		>
 			<div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--border-default)]">
 				<div>
 					<h2 className="text-sm font-bold text-[var(--ink-primary)]">{title}</h2>
