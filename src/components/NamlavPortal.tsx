@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CatalogBrowser } from "@/components/home/CatalogBrowser";
 import { ContactCard } from "@/components/home/ContactCard";
 import { DonateCard } from "@/components/home/DonateCard";
@@ -94,24 +94,29 @@ export function NamlavPortal({
 
 	const normalizedQuery = useMemo(() => normalizeSearchText(query), [query]);
 
+	const matchesCatalogQuery = useCallback(
+		(item: AovEntry) => {
+			const sub = formatEntrySubtitle(item, locale, messages, undefined, {
+				allowVietnameseProseFallback: false,
+			});
+			const extraText =
+				locale === "vi" || !item.sub ? sub : `${sub} ${item.sub}`;
+			return matchesMultilingualSearch(
+				query,
+				item.name,
+				item.i18n,
+				extraText,
+				item.slug
+			);
+		},
+		[locale, messages, query]
+	);
+
 	const instantSuggestions = useMemo(() => {
 		if (!normalizedQuery) return [];
 		const pool = searchScope === "all" ? allEntries : catalog[searchScope];
-		return pool
-			.filter((item) => {
-				const sub = formatEntrySubtitle(item, locale, messages);
-				const extraText =
-					locale === "vi" || !item.sub ? sub : `${sub} ${item.sub}`;
-				return matchesMultilingualSearch(
-					query,
-					item.name,
-					item.i18n,
-					extraText,
-					item.slug
-				);
-			})
-			.slice(0, 6);
-	}, [allEntries, catalog, locale, messages, normalizedQuery, query, searchScope]);
+		return pool.filter(matchesCatalogQuery).slice(0, 6);
+	}, [allEntries, catalog, matchesCatalogQuery, normalizedQuery, searchScope]);
 
 	const filteredEntries = useMemo(() => {
 		const isSearching = normalizedQuery.length > 0;
@@ -135,26 +140,15 @@ export function NamlavPortal({
 				}
 				return true;
 			}
-			const sub = formatEntrySubtitle(item, locale, messages);
-			const extraText =
-				locale === "vi" || !item.sub ? sub : `${sub} ${item.sub}`;
-			return matchesMultilingualSearch(
-				query,
-				item.name,
-				item.i18n,
-				extraText,
-				item.slug
-			);
+			return matchesCatalogQuery(item);
 		});
 	}, [
 		activeTab,
 		allEntries,
 		arcanaTier,
 		catalog,
-		locale,
-		messages,
+		matchesCatalogQuery,
 		normalizedQuery,
-		query,
 		searchScope,
 		subFilter,
 	]);

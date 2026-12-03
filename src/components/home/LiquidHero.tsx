@@ -209,7 +209,9 @@ export function LiquidHero({
 											const displaySub = formatEntrySubtitle(
 												item,
 												locale,
-												messages
+												messages,
+												undefined,
+												{ allowVietnameseProseFallback: false }
 											);
 											return (
 												<li key={`${item.category}-${item.id}`}>

@@ -45,6 +45,7 @@ export function SiteHeader({ activeSection = "wiki" }: SiteHeaderProps) {
 	const [loadingUpdates, setLoadingUpdates] = useState(true);
 	const [lastSeenId, setLastSeenId] = useState(0);
 	const [lastSeenBeforeOpen, setLastSeenBeforeOpen] = useState(0);
+	const [hasOpenedUpdates, setHasOpenedUpdates] = useState(false);
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const inFlightRef = useRef(false);
 	const activeControllerRef = useRef<AbortController | null>(null);
@@ -115,6 +116,7 @@ export function SiteHeader({ activeSection = "wiki" }: SiteHeaderProps) {
 	}, [triggerUpdatesFetch]);
 
 	function handleOpenUpdates() {
+		setHasOpenedUpdates(true);
 		const currentSeen = Math.max(lastSeenId, readLastSeenId());
 		setLastSeenBeforeOpen(currentSeen);
 		const dialog = dialogRef.current;
@@ -251,6 +253,7 @@ export function SiteHeader({ activeSection = "wiki" }: SiteHeaderProps) {
 				updates={updates}
 				loading={loadingUpdates}
 				lastSeenBeforeOpen={lastSeenBeforeOpen}
+				hasOpenedUpdates={hasOpenedUpdates}
 				onClose={handleCloseUpdates}
 			/>
 		</header>

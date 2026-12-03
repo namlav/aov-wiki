@@ -16,6 +16,7 @@ interface UpdatesDialogProps {
 	updates: SiteUpdateItem[];
 	loading: boolean;
 	lastSeenBeforeOpen: number;
+	hasOpenedUpdates: boolean;
 	onClose: () => void;
 }
 
@@ -31,18 +32,19 @@ export function UpdatesDialog({
 	updates,
 	loading,
 	lastSeenBeforeOpen,
+	hasOpenedUpdates,
 	onClose,
 }: UpdatesDialogProps) {
 	const { locale, messages } = useLocale();
 	const translateRefs = useMemo<TranslateRef[]>(
 		() =>
-			locale !== "vi" && updates.length > 0
+			hasOpenedUpdates && locale !== "vi" && updates.length > 0
 				? updates.map((item) => ({
 						table: "site_updates",
 						id: String(item.id),
 					}))
 				: [],
-		[locale, updates]
+		[hasOpenedUpdates, locale, updates]
 	);
 	const { getField } = useDynamicTranslations(translateRefs);
 

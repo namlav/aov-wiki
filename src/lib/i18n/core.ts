@@ -251,6 +251,10 @@ export interface SubtitleEntryInput {
 	i18n?: I18nCatalogMap;
 }
 
+export interface FormatEntrySubtitleOptions {
+	allowVietnameseProseFallback?: boolean;
+}
+
 /**
  * Computes a localized catalog subtitle dynamically from structured fields and i18n metadata.
  */
@@ -258,11 +262,22 @@ export function formatEntrySubtitle(
 	entry: SubtitleEntryInput,
 	locale: Locale,
 	messages: Messages,
-	translatedProse?: string
+	translatedProse?: string,
+	options?: FormatEntrySubtitleOptions
 ): string {
 	const key = (entry.group ?? "").toLowerCase();
 	const subtitles = messages.taxonomy.subtitles;
 	const cleanTranslated = (translatedProse ?? "").trim();
+	const allowViFallback =
+		locale === "vi" || options?.allowVietnameseProseFallback === true;
+	const resolveProse = (field: "description" | "summary"): string =>
+		cleanTranslated ||
+		resolveLocalizedProse(
+			allowViFallback ? (entry.description ?? "") : "",
+			entry.i18n,
+			locale,
+			field
+		);
 
 	switch (entry.category) {
 		case "heroes": {
@@ -292,14 +307,7 @@ export function formatEntrySubtitle(
 			return category || (locale === "vi" ? entry.sub ?? "" : "");
 		}
 		case "arcana": {
-			const prose =
-				cleanTranslated ||
-				resolveLocalizedProse(
-					entry.description ?? "",
-					entry.i18n,
-					locale,
-					"summary"
-				);
+			const prose = resolveProse("summary");
 			if (prose) return prose;
 			const colors = messages.taxonomy.arcanaColors as Record<string, string>;
 			const color = (key && colors[key]) || "";
@@ -316,26 +324,12 @@ export function formatEntrySubtitle(
 		case "enchantment": {
 			const factions = messages.taxonomy.factions as Record<string, string>;
 			const factionLabel = (key && factions[key]) || "";
-			const prose =
-				cleanTranslated ||
-				resolveLocalizedProse(
-					entry.description ?? "",
-					entry.i18n,
-					locale,
-					"description"
-				);
+			const prose = resolveProse("description");
 			const combined = [factionLabel, prose].filter(Boolean).join(" · ");
 			return combined || subtitles.enchantmentFallback;
 		}
 		case "spells": {
-			const prose =
-				cleanTranslated ||
-				resolveLocalizedProse(
-					entry.description ?? "",
-					entry.i18n,
-					locale,
-					"description"
-				);
+			const prose = resolveProse("description");
 			const hasCooldown =
 				typeof entry.cooldown === "number" && entry.cooldown > 0;
 			if (hasCooldown && prose) {

@@ -378,6 +378,83 @@ describe("formatEntrySubtitle", () => {
 			"冷卻時間：60 秒"
 		);
 	});
+
+	it("suppresses untranslated Vietnamese prose in non-vi subtitles by default and preserves structured search", () => {
+		const arcanaEntry = {
+			category: "arcana",
+			group: "red",
+			tier: 3,
+			description: "Công vật lý +3.2",
+			i18n: { en: { name: "Onslaught" } },
+			slug: "cong-vat-ly-3",
+		};
+		const arcanaEnSub = formatEntrySubtitle(arcanaEntry, "en", en);
+		assert.equal(arcanaEnSub, "Red Arcana · Tier III");
+		assert.equal(
+			matchesMultilingualSearch("Red Arcana", "Công vật lý III", arcanaEntry.i18n, arcanaEnSub, arcanaEntry.slug),
+			true
+		);
+		assert.equal(
+			matchesMultilingualSearch("Tier III", "Công vật lý III", arcanaEntry.i18n, arcanaEnSub, arcanaEntry.slug),
+			true
+		);
+		assert.equal(formatEntrySubtitle(arcanaEntry, "vi", vi), "Công vật lý +3.2");
+		assert.equal(
+			formatEntrySubtitle(arcanaEntry, "en", en, "Physical Attack +3.2"),
+			"Physical Attack +3.2"
+		);
+		assert.equal(
+			formatEntrySubtitle(arcanaEntry, "en", en, undefined, {
+				allowVietnameseProseFallback: true,
+			}),
+			"Công vật lý +3.2"
+		);
+
+		const enchantmentEntry = {
+			category: "enchantment",
+			group: "vuc-hon-mang",
+			description: "Gây sát thương chuẩn",
+			i18n: { en: { name: "Curse of Death" } },
+		};
+		assert.equal(formatEntrySubtitle(enchantmentEntry, "en", en), "Lokheim");
+		assert.equal(
+			formatEntrySubtitle(enchantmentEntry, "vi", vi),
+			"Vực hỗn mang · Gây sát thương chuẩn"
+		);
+		assert.equal(
+			formatEntrySubtitle(enchantmentEntry, "en", en, "Deals true damage"),
+			"Lokheim · Deals true damage"
+		);
+
+		const spellEntry = {
+			category: "spells",
+			cooldown: 90,
+			description: "Dịch chuyển tức thời",
+			i18n: { en: { name: "Flicker" } },
+		};
+		assert.equal(formatEntrySubtitle(spellEntry, "en", en), "Cooldown: 90s");
+		assert.equal(
+			formatEntrySubtitle(spellEntry, "vi", vi),
+			"90 giây hồi chiêu: Dịch chuyển tức thời"
+		);
+		assert.equal(
+			formatEntrySubtitle(spellEntry, "en", en, "Teleport a short distance"),
+			"90s cooldown: Teleport a short distance"
+		);
+
+		// When i18n explicitly includes localized prose, non-vi renders it without needing translatedProse
+		const localizedArcana = {
+			category: "arcana",
+			group: "red",
+			tier: 3,
+			description: "Công vật lý +3.2",
+			i18n: { en: { name: "Onslaught", summary: "Physical Attack +3.2" } },
+		};
+		assert.equal(
+			formatEntrySubtitle(localizedArcana, "en", en),
+			"Physical Attack +3.2"
+		);
+	});
 });
 
 describe("6 locale message bundles parity", () => {

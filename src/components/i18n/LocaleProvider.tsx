@@ -67,14 +67,32 @@ async function fetchTranslationChunk(
 	targetLang: TargetLocale,
 	chunk: TranslateRef[]
 ): Promise<void> {
+	const clearAttempted = () => {
+		for (const ref of chunk) {
+			store.attempted.delete(makeCacheKey(targetLang, ref.table, ref.id));
+		}
+	};
+
+	let res: Response;
 	try {
-		const res = await fetch("/api/translate", {
+		res = await fetch("/api/translate", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ targetLang, refs: chunk }),
 		});
-		if (!res.ok) return;
+	} catch {
+		// Allow retry on transient network failure while keeping non-5xx responses marked attempted
+		clearAttempted();
+		return;
+	}
 
+	if (res.status >= 500) {
+		clearAttempted();
+		return;
+	}
+	if (!res.ok) return;
+
+	try {
 		const data = (await res.json()) as TranslateApiResponse;
 		if (!data?.ok || !data.translations) return;
 
@@ -91,7 +109,7 @@ async function fetchTranslationChunk(
 			}
 		}
 	} catch {
-		// Gracefully fall back to Vietnamese text on network or parse error
+		// Gracefully fall back to Vietnamese text on malformed JSON response
 	}
 }
 

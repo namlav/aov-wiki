@@ -183,7 +183,8 @@ export function CatalogBrowser({
 				selectedEntry,
 				locale,
 				messages,
-				selectedTranslatedProse
+				selectedTranslatedProse,
+				{ allowVietnameseProseFallback: true }
 			) || messages.catalog.detailDefaultFallback
 		: "";
 
@@ -369,7 +370,9 @@ export function CatalogBrowser({
 								const displaySub = formatEntrySubtitle(
 									item,
 									locale,
-									messages
+									messages,
+									undefined,
+									{ allowVietnameseProseFallback: false }
 								);
 								return (
 									<button

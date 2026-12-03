@@ -46,7 +46,7 @@ function toCounterHero(
 	iconPath: string,
 	i18n?: I18nCatalogMap
 ): HeroSummary {
-	const normalizedRole = role ?? "";
+	const normalizedRole = (role ?? "").trim().toLowerCase();
 	return {
 		slug,
 		name,
