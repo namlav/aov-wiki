@@ -287,3 +287,23 @@ export function ShareIcon({ className = "w-4 h-4" }: IconProps) {
 	);
 }
 
+export function BellIcon({ className = "w-4 h-4" }: IconProps) {
+	return (
+		<svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+			<path
+				d="M15 7.5A5 5 0 0 0 5 7.5C5 11.4 3.4 13 2.5 14H17.5C16.6 13 15 11.4 15 7.5Z"
+				stroke="currentColor"
+				strokeWidth="1.7"
+				strokeLinecap="round"
+				strokeLinejoin="round"
+			/>
+			<path
+				d="M8.5 16.5C8.9 17.1 9.4 17.5 10 17.5C10.6 17.5 11.1 17.1 11.5 16.5"
+				stroke="currentColor"
+				strokeWidth="1.7"
+				strokeLinecap="round"
+			/>
+		</svg>
+	);
+}
+

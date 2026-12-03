@@ -1,22 +1,112 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { BrandCrestIcon, MoonIcon, SunIcon } from "@/components/Icons";
+import { useEffect, useRef, useState } from "react";
+import { BellIcon, BrandCrestIcon, MoonIcon, SunIcon } from "@/components/Icons";
+import { UpdatesDialog } from "@/components/layout/UpdatesDialog";
+import type { SiteUpdateItem } from "@/lib/site-updates-format";
 
 interface SiteHeaderProps {
 	activeSection?: "wiki" | "counter" | "build";
 }
 
+const LAST_SEEN_KEY = "namlav-last-seen-update";
+
+function readLastSeenId(): number {
+	try {
+		const raw = window.localStorage.getItem(LAST_SEEN_KEY);
+		const parsed = raw ? Number.parseInt(raw, 10) : 0;
+		return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+	} catch {
+		return 0;
+	}
+}
+
+async function loadUpdatesFromApi(
+	signal?: AbortSignal
+): Promise<SiteUpdateItem[] | null> {
+	try {
+		const res = await fetch("/api/updates", { signal });
+		if (!res.ok) return null;
+		const data = (await res.json()) as { updates?: SiteUpdateItem[] };
+		if (signal?.aborted || !Array.isArray(data.updates)) return null;
+		return data.updates;
+	} catch {
+		return null;
+	}
+}
+
 export function SiteHeader({ activeSection = "wiki" }: SiteHeaderProps) {
 	const [theme, setTheme] = useState<"light" | "dark">("light");
+	const [updates, setUpdates] = useState<SiteUpdateItem[]>([]);
+	const [loadingUpdates, setLoadingUpdates] = useState(true);
+	const [lastSeenId, setLastSeenId] = useState(0);
+	const [lastSeenBeforeOpen, setLastSeenBeforeOpen] = useState(0);
+	const dialogRef = useRef<HTMLDialogElement>(null);
+
+	function applyUpdatesResult(items: SiteUpdateItem[] | null) {
+		setLoadingUpdates(false);
+		if (!items) return;
+		setUpdates(items);
+		const storedLastSeen = readLastSeenId();
+		if (dialogRef.current?.open && items[0]?.id) {
+			const latest = items[0].id;
+			setLastSeenId(latest);
+			try {
+				window.localStorage.setItem(LAST_SEEN_KEY, String(latest));
+			} catch {
+				// Ignore storage failures
+			}
+		} else {
+			setLastSeenId(storedLastSeen);
+		}
+	}
 
 	useEffect(() => {
-		const current = document.documentElement.dataset.theme;
-		if (current === "dark" || current === "light") {
-			setTheme(current);
-		}
+		const controller = new AbortController();
+		const rafId = window.requestAnimationFrame(() => {
+			const current = document.documentElement.dataset.theme;
+			if (current === "dark" || current === "light") {
+				setTheme(current);
+			}
+			setLastSeenId(readLastSeenId());
+		});
+		void loadUpdatesFromApi(controller.signal).then((items) => {
+			if (!controller.signal.aborted) {
+				applyUpdatesResult(items);
+			}
+		});
+		return () => {
+			window.cancelAnimationFrame(rafId);
+			controller.abort();
+		};
 	}, []);
+
+	function handleOpenUpdates() {
+		setLastSeenBeforeOpen(lastSeenId);
+		const dialog = dialogRef.current;
+		if (dialog && !dialog.open) {
+			dialog.showModal();
+		}
+		const latest = updates[0]?.id ?? 0;
+		if (latest > 0) {
+			setLastSeenId(latest);
+			try {
+				window.localStorage.setItem(LAST_SEEN_KEY, String(latest));
+			} catch {
+				// Ignore storage failures
+			}
+		} else {
+			setLoadingUpdates(true);
+			void loadUpdatesFromApi().then(applyUpdatesResult);
+		}
+	}
+
+	function handleCloseUpdates() {
+		dialogRef.current?.close();
+	}
+
+	const hasUnread = updates.length > 0 && updates[0].id > lastSeenId;
 
 	function toggleTheme() {
 		const next = theme === "light" ? "dark" : "light";
@@ -78,6 +168,26 @@ export function SiteHeader({ activeSection = "wiki" }: SiteHeaderProps) {
 					<div className="flex items-center gap-2 shrink-0">
 						<button
 							type="button"
+							onClick={handleOpenUpdates}
+							aria-label={
+								hasUnread
+									? "Xem thông báo cập nhật (có tin mới)"
+									: "Xem thông báo cập nhật"
+							}
+							title="Thông báo cập nhật"
+							className="relative h-7 w-7 rounded-full bg-white/10 hover:bg-white/20 text-[#d5f3e0] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+						>
+							<BellIcon className="w-3.5 h-3.5" />
+							{hasUnread && (
+								<span
+									aria-hidden="true"
+									className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[var(--brand-950)]"
+								/>
+							)}
+						</button>
+
+						<button
+							type="button"
 							onClick={toggleTheme}
 							aria-label={
 								theme === "light"
@@ -101,6 +211,14 @@ export function SiteHeader({ activeSection = "wiki" }: SiteHeaderProps) {
 					</div>
 				</div>
 			</div>
+
+			<UpdatesDialog
+				dialogRef={dialogRef}
+				updates={updates}
+				loading={loadingUpdates}
+				lastSeenBeforeOpen={lastSeenBeforeOpen}
+				onClose={handleCloseUpdates}
+			/>
 		</header>
 	);
 }
