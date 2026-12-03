@@ -76,7 +76,7 @@ async function fetchTranslationChunk(
 		if (!res.ok) return;
 
 		const data = (await res.json()) as TranslateApiResponse;
-		if (!data?.ok || !data.translations || data.fallback) return;
+		if (!data?.ok || !data.translations) return;
 
 		for (const [refKey, fields] of Object.entries(data.translations)) {
 			if (!fields || typeof fields !== "object") continue;
