@@ -38,3 +38,4 @@ Tài liệu này là quy chuẩn mặc định cho mọi thay đổi trong repos
 1. Chạy `node ./node_modules/next/dist/bin/next build` — đạt `0` lỗi TypeScript/build và `/` giữ trạng thái `○ (Static)`.
 2. Nếu có chỉnh sửa giao diện: chạy `impeccable detect --json` trên các file vừa sửa (`0` cảnh báo mới).
 3. Kiểm tra trực tiếp trên `next start`: API/headers phản hồi đúng (`400`/`429` khi test input/rate-limit), desktop (`1440×900`) và mobile (`390×844`) đạt `broken=0` ảnh và `scrollWidth <= innerWidth`.
+4. Không tự động commit code lên nhánh khi làm xong yêu cầu.
