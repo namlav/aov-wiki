@@ -232,6 +232,7 @@ export const zhTW: Messages = {
 			errorTooLong: "訊息內容過長（最多 2000 個字元）。",
 			errorNetwork: "網路連線錯誤，請稍後再試。",
 			errorGeneric: "無法傳送訊息，請檢查輸入內容。",
+			errorRateLimit: "發送請求過於頻繁，請稍後再試。",
 			honeypotLabel: "網站",
 		},
 	},

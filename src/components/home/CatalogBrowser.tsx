@@ -1,18 +1,74 @@
 "use client";
 
-import type { RefObject } from "react";
+import { useMemo, type RefObject } from "react";
 import { HeroBuildCard } from "@/components/build/HeroBuildCard";
 import { CloseIcon } from "@/components/Icons";
 import {
-	ARCANA_TIERS,
-	CATEGORY_FILTERS,
-	CATEGORY_LABELS,
+	useDynamicTranslations,
+	useLocale,
+} from "@/components/i18n/LocaleProvider";
+import {
 	CATEGORY_META,
 	type AovCatalog,
 	type AovCategory,
 	type AovEntry,
 	type HeroBuild,
 } from "@/lib/aov-taxonomy";
+import {
+	formatEntrySubtitle,
+	formatMessage,
+	resolveLocalizedName,
+	resolveLocalizedProse,
+	type Messages,
+} from "@/lib/i18n";
+import type { TranslateRef } from "@/lib/translate-utils";
+
+interface FilterOption {
+	value: string;
+	label: string;
+}
+
+function getSubFilterOptions(
+	tab: AovCategory,
+	messages: Messages
+): FilterOption[] | null {
+	const allOption: FilterOption = { value: "all", label: messages.common.all };
+	switch (tab) {
+		case "heroes":
+			return [
+				allOption,
+				...Object.entries(messages.taxonomy.roles).map(([value, label]) => ({
+					value,
+					label,
+				})),
+			];
+		case "items":
+			return [
+				allOption,
+				...Object.entries(messages.taxonomy.itemCategories).map(
+					([value, label]) => ({ value, label })
+				),
+			];
+		case "arcana":
+			return [
+				allOption,
+				...(["red", "purple", "green"] as const).map((value) => ({
+					value,
+					label: messages.taxonomy.arcanaColors[value],
+				})),
+			];
+		case "enchantment":
+			return [
+				allOption,
+				...Object.entries(messages.taxonomy.factions).map(([value, label]) => ({
+					value,
+					label,
+				})),
+			];
+		case "spells":
+			return null;
+	}
+}
 
 interface CatalogBrowserProps {
 	lookupRef: RefObject<HTMLElement | null>;
@@ -57,6 +113,80 @@ export function CatalogBrowser({
 	onToggleExpand,
 	onResetFilters,
 }: CatalogBrowserProps) {
+	const { locale, messages } = useLocale();
+
+	const subFilterOptions = useMemo(
+		() => getSubFilterOptions(activeTab, messages),
+		[activeTab, messages]
+	);
+
+	const arcanaTierOptions = useMemo<{ value: number | "all"; label: string }[]>(
+		() => [
+			{ value: "all", label: messages.taxonomy.arcanaTiers.all },
+			{ value: 1, label: messages.taxonomy.arcanaTiers["1"] },
+			{ value: 2, label: messages.taxonomy.arcanaTiers["2"] },
+			{ value: 3, label: messages.taxonomy.arcanaTiers["3"] },
+		],
+		[messages]
+	);
+
+	const detailTranslateRefs = useMemo<TranslateRef[]>(() => {
+		if (locale === "vi" || !selectedEntry || !selectedEntry.dbId) return [];
+		if (
+			selectedEntry.category !== "spells" &&
+			selectedEntry.category !== "enchantment" &&
+			selectedEntry.category !== "arcana"
+		) {
+			return [];
+		}
+		if (!selectedEntry.description?.trim()) return [];
+		const field =
+			selectedEntry.category === "arcana" ? "summary" : "description";
+		if (resolveLocalizedProse("", selectedEntry.i18n, locale, field)) {
+			return [];
+		}
+		const table =
+			selectedEntry.category === "enchantment"
+				? "enchantments"
+				: selectedEntry.category;
+		return [{ table, id: selectedEntry.dbId }];
+	}, [locale, selectedEntry]);
+
+	const { getField, isTranslating } =
+		useDynamicTranslations(detailTranslateRefs);
+
+	let selectedTranslatedProse: string | undefined;
+	if (
+		locale !== "vi" &&
+		selectedEntry?.dbId &&
+		(selectedEntry.category === "spells" ||
+			selectedEntry.category === "enchantment" ||
+			selectedEntry.category === "arcana")
+	) {
+		const table =
+			selectedEntry.category === "enchantment"
+				? "enchantments"
+				: selectedEntry.category;
+		const field =
+			selectedEntry.category === "arcana" ? "summary" : "description";
+		const candidate = getField(table, selectedEntry.dbId, field, "");
+		if (candidate && candidate !== (selectedEntry.description ?? "").trim()) {
+			selectedTranslatedProse = candidate;
+		}
+	}
+
+	const selectedName = selectedEntry
+		? resolveLocalizedName(selectedEntry.name, selectedEntry.i18n, locale)
+		: "";
+	const selectedDescription = selectedEntry
+		? formatEntrySubtitle(
+				selectedEntry,
+				locale,
+				messages,
+				selectedTranslatedProse
+			) || messages.catalog.detailDefaultFallback
+		: "";
+
 	return (
 		<section
 			id="lookup"
@@ -69,14 +199,14 @@ export function CatalogBrowser({
 					id="lookup-heading"
 					className="text-base sm:text-[17px] font-bold text-[var(--ink-primary)] tracking-[-0.01em]"
 				>
-					Tra Cứu Nhanh Liên Quân Mobile
+					{messages.catalog.sectionTitle}
 				</h2>
 			</div>
 
 			{/* Category Tab Bar */}
 			<div
 				role="tablist"
-				aria-label="Danh mục tài nguyên Liên Quân"
+				aria-label={messages.catalog.tablistAria}
 				className="px-4 border-b border-[var(--border-default)] flex items-center gap-1 overflow-x-auto bg-[var(--surface-subtle)]"
 			>
 				{CATEGORY_META.map((cat) => {
@@ -96,7 +226,7 @@ export function CatalogBrowser({
 									: "border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
 							}`}
 						>
-							<span>{cat.label}</span>
+							<span>{messages.taxonomy.categories[cat.id]}</span>
 							<span
 								className={`px-1.5 py-0.5 rounded text-[11px] font-bold tabular-nums ${
 									isActive
@@ -112,9 +242,9 @@ export function CatalogBrowser({
 			</div>
 
 			{/* Dynamic Sub-Category Filter Strip */}
-			{!normalizedQuery && CATEGORY_FILTERS[activeTab] && (
+			{!normalizedQuery && subFilterOptions && (
 				<div className="px-5 py-2.5 border-b border-[var(--border-default)] flex flex-wrap items-center gap-1.5">
-					{CATEGORY_FILTERS[activeTab]!.map((opt) => {
+					{subFilterOptions.map((opt) => {
 						const selected = subFilter === opt.value;
 						return (
 							<button
@@ -138,7 +268,7 @@ export function CatalogBrowser({
 								aria-hidden="true"
 								className="w-px h-4 bg-[var(--border-strong)] mx-1"
 							/>
-							{ARCANA_TIERS.map((tierOpt) => {
+							{arcanaTierOptions.map((tierOpt) => {
 								const selected = arcanaTier === tierOpt.value;
 								return (
 									<button
@@ -166,19 +296,22 @@ export function CatalogBrowser({
 					hero={{
 						slug: selectedEntry.slug,
 						name: selectedEntry.name,
-						roleLabel: selectedEntry.sub || "Tướng",
+						role: selectedEntry.group,
+						roleLabel: formatEntrySubtitle(selectedEntry, locale, messages),
 						iconUrl: selectedEntry.image,
+						i18n: selectedEntry.i18n,
 					}}
 					builds={buildsByHero[selectedEntry.slug] ?? []}
 					variant="inline"
 					onClose={() => onSelectEntry(null)}
+					fallbackCounterHref={`/counter?enemy=${selectedEntry.slug}`}
 				/>
 			) : (
 				selectedEntry && (
 					<div className="px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--brand-100)]/55 flex items-start gap-4 animate-panel-reveal">
 						<img
 							src={selectedEntry.image}
-							alt={selectedEntry.name}
+							alt={selectedName}
 							width={64}
 							height={64}
 							className="w-16 h-16 rounded-xl object-cover border border-[var(--brand-200)] bg-[var(--surface-card)] shrink-0"
@@ -186,21 +319,31 @@ export function CatalogBrowser({
 						<div className="min-w-0 flex-1">
 							<div className="flex flex-wrap items-center gap-2">
 								<h3 className="text-base font-bold text-[var(--ink-primary)]">
-									{selectedEntry.name}
+									{selectedName}
 								</h3>
 								<span className="px-2 py-0.5 rounded text-xs font-semibold bg-[var(--brand-600)] text-white">
-									{CATEGORY_LABELS[selectedEntry.category]}
+									{messages.taxonomy.categories[selectedEntry.category]}
 								</span>
+								{isTranslating ? (
+									<span className="px-2 py-0.5 rounded text-xs font-medium bg-[var(--surface-card)] text-[var(--ink-secondary)]">
+										{messages.common.autoTranslating}
+									</span>
+								) : (
+									selectedTranslatedProse && (
+										<span className="px-2 py-0.5 rounded text-xs font-medium bg-[var(--surface-card)] text-[var(--ink-secondary)]">
+											{messages.common.autoTranslatedBadge}
+										</span>
+									)
+								)}
 							</div>
 							<p className="mt-1 text-xs sm:text-sm text-[var(--ink-secondary)] leading-relaxed max-w-[65ch]">
-								{selectedEntry.sub ||
-									"Tài nguyên chính thức từ kho dữ liệu Liên Quân Mobile."}
+								{selectedDescription}
 							</p>
 						</div>
 						<button
 							type="button"
 							onClick={() => onSelectEntry(null)}
-							aria-label="Đóng chi tiết"
+							aria-label={messages.catalog.detailCloseAria}
 							className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-card)] transition-colors cursor-pointer"
 						>
 							<CloseIcon className="w-4 h-4" />
@@ -218,6 +361,16 @@ export function CatalogBrowser({
 								const isSelected =
 									selectedEntry?.id === item.id &&
 									selectedEntry?.category === item.category;
+								const displayName = resolveLocalizedName(
+									item.name,
+									item.i18n,
+									locale
+								);
+								const displaySub = formatEntrySubtitle(
+									item,
+									locale,
+									messages
+								);
 								return (
 									<button
 										key={`${item.category}-${item.id}`}
@@ -232,7 +385,7 @@ export function CatalogBrowser({
 										<div className="w-full aspect-square rounded-xl overflow-hidden border border-[var(--border-default)] group-hover:border-[var(--brand-500)] bg-[var(--surface-subtle)] transition-colors">
 											<img
 												src={item.image}
-												alt={item.name}
+												alt={displayName}
 												width={120}
 												height={120}
 												loading="lazy"
@@ -240,11 +393,11 @@ export function CatalogBrowser({
 											/>
 										</div>
 										<span className="mt-1.5 text-xs font-semibold text-[var(--ink-primary)] leading-snug line-clamp-1 w-full">
-											{item.name}
+											{displayName}
 										</span>
-										{item.sub && item.category !== "spells" && (
+										{displaySub && item.category !== "spells" && (
 											<span className="text-[11px] text-[var(--ink-muted)] line-clamp-1 w-full tabular-nums">
-												{item.sub}
+												{displaySub}
 											</span>
 										)}
 									</button>
@@ -260,8 +413,14 @@ export function CatalogBrowser({
 									className="h-9 px-5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-subtle)] hover:bg-[var(--brand-100)] hover:border-[var(--brand-500)] text-xs sm:text-sm font-semibold text-[var(--ink-primary)] transition-colors cursor-pointer tabular-nums"
 								>
 									{expanded
-										? "Thu gọn danh sách"
-										: `Xem toàn bộ ${filteredEntries.length} ${CATEGORY_LABELS[activeTab].toLowerCase()}`}
+										? messages.catalog.collapseLabel
+										: formatMessage(messages.catalog.showAllTemplate, {
+												count: filteredEntries.length,
+												category:
+													messages.taxonomy.categories[
+														activeTab
+													].toLowerCase(),
+											})}
 								</button>
 							</div>
 						)}
@@ -269,17 +428,17 @@ export function CatalogBrowser({
 				) : (
 					<div className="py-12 text-center">
 						<p className="text-sm font-semibold text-[var(--ink-primary)]">
-							Không tìm thấy dữ liệu phù hợp với &ldquo;{query}&rdquo;
+							{formatMessage(messages.catalog.emptyState, { query })}
 						</p>
 						<p className="mt-1 text-xs text-[var(--ink-secondary)]">
-							Thử tìm bằng tên tiếng Việt không dấu hoặc chuyển phạm vi sang Tất cả.
+							{messages.catalog.emptyStateHint}
 						</p>
 						<button
 							type="button"
 							onClick={onResetFilters}
 							className="mt-4 h-9 px-4 rounded-lg bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white text-xs font-semibold transition-colors cursor-pointer"
 						>
-							Đặt lại bộ lọc
+							{messages.common.resetFilter}
 						</button>
 					</div>
 				)}

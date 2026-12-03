@@ -1,10 +1,12 @@
 "use client";
 
 import { CheckIcon, CopyIcon } from "@/components/Icons";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { NAMLAV_PROFILE } from "@/data/namlav-links";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
 
 export function DonateCard({ donateQrUrl }: { donateQrUrl: string }) {
+	const { messages } = useLocale();
 	const { copied, copy } = useCopyFeedback(2000);
 
 	return (
@@ -23,7 +25,7 @@ export function DonateCard({ donateQrUrl }: { donateQrUrl: string }) {
 			<div className="mx-auto w-36 aspect-square rounded-xl overflow-hidden border border-[var(--border-default)] bg-white">
 				<img
 					src={donateQrUrl}
-					alt="Mã VietQR ủng hộ Nam Lav - LA VAN NAM 999917860000"
+					alt={messages.sidebar.donate.qrAlt}
 					width={144}
 					height={144}
 					className="w-full h-full object-cover"
@@ -50,12 +52,12 @@ export function DonateCard({ donateQrUrl }: { donateQrUrl: string }) {
 					{copied ? (
 						<>
 							<CheckIcon className="w-3.5 h-3.5 text-[var(--brand-ink)]" />
-							<span>Đã chép</span>
+							<span>{messages.sidebar.donate.copiedAccount}</span>
 						</>
 					) : (
 						<>
 							<CopyIcon className="w-3.5 h-3.5" />
-							<span>Sao chép</span>
+							<span>{messages.sidebar.donate.copyAccount}</span>
 						</>
 					)}
 				</button>

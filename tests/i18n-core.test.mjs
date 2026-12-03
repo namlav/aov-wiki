@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+	formatEntrySubtitle,
 	formatLocalizedDate,
 	formatMessage,
 	getLocaleOption,
@@ -275,6 +276,107 @@ describe("formatMessage & formatLocalizedDate", () => {
 		}
 		assert.equal(formatLocalizedDate("", "vi"), "");
 		assert.equal(formatLocalizedDate("not-a-date", "en"), "");
+	});
+});
+
+describe("formatEntrySubtitle", () => {
+	it("formats hero, item, arcana, enchantment, and spell subtitles per locale", () => {
+		assert.equal(
+			formatEntrySubtitle({ category: "heroes", group: "adc" }, "vi", vi),
+			"Xạ thủ"
+		);
+		assert.equal(
+			formatEntrySubtitle({ category: "heroes", group: "adc" }, "en", en),
+			"Marksman"
+		);
+		assert.equal(
+			formatEntrySubtitle({ category: "heroes", group: "unknown" }, "ja", ja),
+			"ヒーロー"
+		);
+
+		assert.equal(
+			formatEntrySubtitle(
+				{ category: "items", group: "ad", price: 2100 },
+				"en",
+				en
+			),
+			"Attack · 2100 gold"
+		);
+		assert.equal(
+			formatEntrySubtitle(
+				{ category: "items", group: "support", price: 0 },
+				"vi",
+				vi
+			),
+			"Trợ thủ · Miễn phí"
+		);
+		assert.equal(
+			formatEntrySubtitle(
+				{ category: "items", group: "defense", price: null },
+				"th",
+				th
+			),
+			"ป้องกัน"
+		);
+
+		assert.equal(
+			formatEntrySubtitle(
+				{ category: "arcana", group: "red", tier: 3, description: null },
+				"en",
+				en
+			),
+			"Red Arcana · Tier III"
+		);
+		assert.equal(
+			formatEntrySubtitle(
+				{
+					category: "arcana",
+					group: "red",
+					tier: 3,
+					description: "Công vật lý +2",
+				},
+				"en",
+				en,
+				"Attack Damage +2"
+			),
+			"Attack Damage +2"
+		);
+
+		assert.equal(
+			formatEntrySubtitle(
+				{
+					category: "enchantment",
+					group: "vuc-hon-mang",
+					description: "Gây sát thương chuẩn",
+				},
+				"en",
+				en,
+				"Deals true damage"
+			),
+			"Lokheim · Deals true damage"
+		);
+
+		assert.equal(
+			formatEntrySubtitle(
+				{
+					category: "spells",
+					cooldown: 90,
+					description: "Dịch chuyển tức thời",
+				},
+				"en",
+				en,
+				"Teleport a short distance"
+			),
+			"90s cooldown: Teleport a short distance"
+		);
+		assert.equal(
+			formatEntrySubtitle(
+				{ category: "spells", cooldown: 60, description: null },
+				"zh-TW",
+				zhTW
+			),
+			"冷卻時間：60 秒"
+		);
 	});
 });
 

@@ -234,6 +234,8 @@ export const vi: Messages = {
 			errorTooLong: "Nội dung tin nhắn quá dài (tối đa 2000 ký tự).",
 			errorNetwork: "Lỗi kết nối mạng. Vui lòng thử lại sau giây lát.",
 			errorGeneric: "Không thể gửi thông tin. Vui lòng kiểm tra lại.",
+			errorRateLimit:
+				"Bạn gửi quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.",
 			honeypotLabel: "Website",
 		},
 	},

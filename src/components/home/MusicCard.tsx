@@ -1,7 +1,12 @@
+"use client";
+
 import { ExternalLinkIcon, PlatformIcon } from "@/components/Icons";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { MUSIC_LINKS, NAMLAV_PROFILE } from "@/data/namlav-links";
 
 export function MusicCard() {
+	const { messages } = useLocale();
+
 	return (
 		<section
 			id="nhac"
@@ -12,7 +17,7 @@ export function MusicCard() {
 				id="music-heading"
 				className="text-sm font-bold text-[var(--ink-primary)] mb-3"
 			>
-				Nghe Nhạc Nam Lav
+				{messages.sidebar.music.title}
 			</h2>
 
 			<div className="flex items-center gap-1.5 mb-3">

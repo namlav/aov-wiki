@@ -234,6 +234,7 @@ export const en: Messages = {
 			errorTooLong: "Message is too long (maximum 2000 characters).",
 			errorNetwork: "Network error. Please try again in a moment.",
 			errorGeneric: "Unable to send your message. Please check your input.",
+			errorRateLimit: "Too many requests. Please try again in a few minutes.",
 			honeypotLabel: "Website",
 		},
 	},

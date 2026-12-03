@@ -233,6 +233,7 @@ export const ja: Messages = {
 			errorTooLong: "メッセージが長すぎます（最大2000文字）。",
 			errorNetwork: "通信エラーが発生しました。しばらくしてから再試行してください。",
 			errorGeneric: "送信できませんでした。入力内容をご確認ください。",
+			errorRateLimit: "送信回数が多すぎます。数分後に再試行してください。",
 			honeypotLabel: "ウェブサイト",
 		},
 	},

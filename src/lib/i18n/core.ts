@@ -234,6 +234,126 @@ export function formatLocalizedDate(isoDate: string, locale: Locale): string {
 	return formatter.format(date);
 }
 
+const SUBTITLE_TIER_ROMAN: Record<number, string> = {
+	1: "I",
+	2: "II",
+	3: "III",
+};
+
+export interface SubtitleEntryInput {
+	category: "heroes" | "items" | "arcana" | "enchantment" | "spells";
+	sub?: string;
+	group?: string;
+	tier?: number;
+	price?: number | null;
+	cooldown?: number | null;
+	description?: string | null;
+	i18n?: I18nCatalogMap;
+}
+
+/**
+ * Computes a localized catalog subtitle dynamically from structured fields and i18n metadata.
+ */
+export function formatEntrySubtitle(
+	entry: SubtitleEntryInput,
+	locale: Locale,
+	messages: Messages,
+	translatedProse?: string
+): string {
+	const key = (entry.group ?? "").toLowerCase();
+	const subtitles = messages.taxonomy.subtitles;
+	const cleanTranslated = (translatedProse ?? "").trim();
+
+	switch (entry.category) {
+		case "heroes": {
+			const roles = messages.taxonomy.roles as Record<string, string>;
+			return (key && roles[key]) || subtitles.heroFallback;
+		}
+		case "items": {
+			const itemCats = messages.taxonomy.itemCategories as Record<
+				string,
+				string
+			>;
+			const category = (key && itemCats[key]) || "";
+			if (typeof entry.price === "number" && entry.price > 0) {
+				if (category) {
+					return formatMessage(subtitles.itemPriceTemplate, {
+						category,
+						price: entry.price,
+					});
+				}
+				return `${entry.price} ${messages.common.goldUnit}`;
+			}
+			if (entry.price === 0) {
+				return category
+					? formatMessage(subtitles.itemFreeTemplate, { category })
+					: messages.common.free;
+			}
+			return category || (locale === "vi" ? entry.sub ?? "" : "");
+		}
+		case "arcana": {
+			const prose =
+				cleanTranslated ||
+				resolveLocalizedProse(
+					entry.description ?? "",
+					entry.i18n,
+					locale,
+					"summary"
+				);
+			if (prose) return prose;
+			const colors = messages.taxonomy.arcanaColors as Record<string, string>;
+			const color = (key && colors[key]) || "";
+			const roman = entry.tier
+				? SUBTITLE_TIER_ROMAN[entry.tier] ?? String(entry.tier)
+				: "";
+			if (color && roman) {
+				return formatMessage(subtitles.arcanaTierTemplate, { color, roman });
+			}
+			if (color) return color;
+			if (roman) return `${messages.taxonomy.arcanaTiers.tierPrefix} ${roman}`;
+			return locale === "vi" ? entry.sub ?? "" : "";
+		}
+		case "enchantment": {
+			const factions = messages.taxonomy.factions as Record<string, string>;
+			const factionLabel = (key && factions[key]) || "";
+			const prose =
+				cleanTranslated ||
+				resolveLocalizedProse(
+					entry.description ?? "",
+					entry.i18n,
+					locale,
+					"description"
+				);
+			const combined = [factionLabel, prose].filter(Boolean).join(" · ");
+			return combined || subtitles.enchantmentFallback;
+		}
+		case "spells": {
+			const prose =
+				cleanTranslated ||
+				resolveLocalizedProse(
+					entry.description ?? "",
+					entry.i18n,
+					locale,
+					"description"
+				);
+			const hasCooldown =
+				typeof entry.cooldown === "number" && entry.cooldown > 0;
+			if (hasCooldown && prose) {
+				return `${formatMessage(subtitles.spellCooldownPrefixTemplate, {
+					seconds: entry.cooldown!,
+				})}${prose}`;
+			}
+			if (prose) return prose;
+			if (hasCooldown) {
+				return formatMessage(subtitles.spellCooldownTemplate, {
+					seconds: entry.cooldown!,
+				});
+			}
+			return locale === "vi" ? entry.sub ?? "" : subtitles.spellFallback;
+		}
+	}
+}
+
 export interface Messages {
 	common: {
 		all: string;
@@ -446,6 +566,7 @@ export interface Messages {
 			errorTooLong: string;
 			errorNetwork: string;
 			errorGeneric: string;
+			errorRateLimit: string;
 			honeypotLabel: string;
 		};
 	};
