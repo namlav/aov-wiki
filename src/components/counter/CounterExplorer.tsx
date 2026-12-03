@@ -65,6 +65,7 @@ export function CounterExplorer({
 	const [activeLane, setActiveLane] = useState<CounterLaneFilter>(initialLane);
 	const [mode, setMode] = useState<CounterViewMode>(initialMode);
 	const [search, setSearch] = useState("");
+	const [searchActive, setSearchActive] = useState(false);
 	const { copied, copy } = useCopyFeedback();
 
 	const allMatchups = useMemo<LaneMatchup[]>(
@@ -142,6 +143,7 @@ export function CounterExplorer({
 
 	const hasHydrated = useRef(false);
 	const detailRef = useRef<HTMLElement>(null);
+	const searchInputRef = useRef<HTMLInputElement>(null);
 
 	const scrollToDetailOnMobile = () => {
 		if (typeof window === "undefined" || window.innerWidth >= 1024) return;
@@ -152,6 +154,7 @@ export function CounterExplorer({
 
 	const handleSelectHero = (slug: string) => {
 		setSelectedSlug(slug);
+		setSearchActive(false);
 		scrollToDetailOnMobile();
 	};
 
@@ -191,6 +194,7 @@ export function CounterExplorer({
 		}
 		setMode("vs");
 		setSelectedSlug(targetSlug);
+		setSearchActive(false);
 		scrollToDetailOnMobile();
 	};
 
@@ -198,12 +202,14 @@ export function CounterExplorer({
 		if (reverseEntries.some((e) => e.hero.slug === heroSlug)) {
 			setMode("my");
 			setSelectedSlug(heroSlug);
+			setSearchActive(false);
 			scrollToDetailOnMobile();
 			return;
 		}
 		if (laneMatchups.some((m) => m.target.slug === heroSlug)) {
 			setMode("vs");
 			setSelectedSlug(heroSlug);
+			setSearchActive(false);
 			scrollToDetailOnMobile();
 		}
 	};
@@ -241,6 +247,22 @@ export function CounterExplorer({
 				entry.hero.slug.includes(normalizedQuery)
 		);
 	}, [reverseEntries, normalizedQuery]);
+
+	const prioritizeSelectorOnMobile = searchActive && normalizedQuery.length > 0;
+
+	const submitSearch = () => {
+		searchInputRef.current?.blur();
+		if (mode === "vs" && filteredTargetHeroes.length > 0) {
+			handleSelectHero(filteredTargetHeroes[0].slug);
+		} else if (mode === "my" && filteredReverse.length > 0) {
+			handleSelectHero(filteredReverse[0].hero.slug);
+		}
+	};
+
+	const handleSearchSubmit = (e: React.FormEvent) => {
+		e.preventDefault();
+		submitSearch();
+	};
 
 	const activeTargetGroup: TargetHeroGroup | null =
 		targetGroups.find((g) => g.target.slug === selectedSlug) ??
@@ -393,12 +415,30 @@ export function CounterExplorer({
 					</div>
 
 					<div className="flex items-center gap-2 flex-1 lg:max-w-[440px]">
-						<div className="relative flex-1 min-w-0">
+						<form
+							onSubmit={handleSearchSubmit}
+							className="relative flex-1 min-w-0"
+						>
 							<SearchIcon className="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
 							<input
+								ref={searchInputRef}
 								type="text"
+								enterKeyHint="search"
 								value={search}
-								onChange={(e) => setSearch(e.target.value)}
+								onFocus={() => {
+									if (search.trim().length > 0) setSearchActive(true);
+								}}
+								onKeyDown={(e) => {
+									if (e.key === "Enter") {
+										e.preventDefault();
+										submitSearch();
+									}
+								}}
+								onChange={(e) => {
+									const next = e.target.value;
+									setSearch(next);
+									setSearchActive(next.trim().length > 0);
+								}}
 								placeholder={
 									mode === "my"
 										? "Tìm tướng (vd: murad, zata)..."
@@ -410,14 +450,17 @@ export function CounterExplorer({
 							{search && (
 								<button
 									type="button"
-									onClick={() => setSearch("")}
+									onClick={() => {
+										setSearch("");
+										setSearchActive(false);
+									}}
 									aria-label="Xóa từ khóa"
 									className="w-6 h-6 rounded-md inline-flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
 								>
 									<CloseIcon className="w-3.5 h-3.5" />
 								</button>
 							)}
-						</div>
+						</form>
 
 						<button
 							type="button"
@@ -459,13 +502,19 @@ export function CounterExplorer({
 									heroes={filteredTargetHeroes}
 									selectedSlug={activeTargetGroup?.target.slug}
 									emptyMessage={`Không tìm thấy tướng khớp "${search}" ở ${activeLaneMeta.label}.`}
+									prioritizeOnMobile={prioritizeSelectorOnMobile}
 									onSelect={handleSelectHero}
-									onResetSearch={() => setSearch("")}
+									onResetSearch={() => {
+										setSearch("");
+										setSearchActive(false);
+									}}
 								/>
 
 								<section
 									ref={detailRef}
-									className="order-1 lg:order-2 lg:sticky lg:top-4 scroll-mt-4 lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5"
+									className={`${
+										prioritizeSelectorOnMobile ? "order-2" : "order-1"
+									} lg:order-2 lg:sticky lg:top-4 scroll-mt-4 lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5`}
 								>
 									{activeTargetGroup ? (
 										<>
@@ -595,13 +644,19 @@ export function CounterExplorer({
 									heroes={filteredReverse.map((entry) => entry.hero)}
 									selectedSlug={activeReverse?.hero.slug}
 									emptyMessage={`Không tìm thấy tướng khớp "${search}".`}
+									prioritizeOnMobile={prioritizeSelectorOnMobile}
 									onSelect={handleSelectHero}
-									onResetSearch={() => setSearch("")}
+									onResetSearch={() => {
+										setSearch("");
+										setSearchActive(false);
+									}}
 								/>
 
 								<section
 									ref={detailRef}
-									className="order-1 lg:order-2 lg:sticky lg:top-4 scroll-mt-4 lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5 space-y-5"
+									className={`${
+										prioritizeSelectorOnMobile ? "order-2" : "order-1"
+									} lg:order-2 lg:sticky lg:top-4 scroll-mt-4 lg:col-span-7 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-4 sm:p-5 space-y-5`}
 								>
 									{activeReverse ? (
 										<>
