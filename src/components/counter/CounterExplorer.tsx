@@ -153,6 +153,7 @@ export function CounterExplorer({
 	};
 
 	const handleSelectHero = (slug: string) => {
+		searchInputRef.current?.blur();
 		setSelectedSlug(slug);
 		setSearchActive(false);
 		scrollToDetailOnMobile();
@@ -189,6 +190,7 @@ export function CounterExplorer({
 	};
 
 	const jumpToEnemy = (targetSlug: string, targetLane?: AovLane) => {
+		searchInputRef.current?.blur();
 		if (targetLane && activeLane !== "all") {
 			setActiveLane(targetLane);
 		}
@@ -199,6 +201,7 @@ export function CounterExplorer({
 	};
 
 	const jumpToMyHero = (heroSlug: string) => {
+		searchInputRef.current?.blur();
 		if (reverseEntries.some((e) => e.hero.slug === heroSlug)) {
 			setMode("my");
 			setSelectedSlug(heroSlug);
@@ -429,7 +432,7 @@ export function CounterExplorer({
 									if (search.trim().length > 0) setSearchActive(true);
 								}}
 								onKeyDown={(e) => {
-									if (e.key === "Enter") {
+									if (e.key === "Enter" && !e.nativeEvent.isComposing) {
 										e.preventDefault();
 										submitSearch();
 									}

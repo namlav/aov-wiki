@@ -393,3 +393,14 @@ html[data-theme="dark"] .liquid-emerald-stage {
 		animation: none;
 	}
 }
+
+dialog:modal {
+	overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+	background-color: rgba(10, 20, 15, 0.56);
+	backdrop-filter: blur(3px);
+	overflow: hidden;
+	overscroll-behavior: contain;
+}
