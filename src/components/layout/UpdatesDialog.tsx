@@ -105,7 +105,7 @@ export function UpdatesDialog({
 											{item.categoryLabel}
 										</span>
 										{isNew && (
-											<span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-600 dark:text-rose-300">
+											<span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/12 text-[var(--error-ink)]">
 												Mới
 											</span>
 										)}
