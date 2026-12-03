@@ -1,9 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useMemo } from "react";
 import { CloseIcon, ExternalLinkIcon } from "@/components/Icons";
+import {
+	useDynamicTranslations,
+	useLocale,
+} from "@/components/i18n/LocaleProvider";
+import { formatLocalizedDate } from "@/lib/i18n";
 import type { SiteUpdateCategory, SiteUpdateItem } from "@/lib/site-updates-format";
+import type { TranslateRef } from "@/lib/translate-utils";
 
 interface UpdatesDialogProps {
 	dialogRef: RefObject<HTMLDialogElement | null>;
@@ -27,6 +33,19 @@ export function UpdatesDialog({
 	lastSeenBeforeOpen,
 	onClose,
 }: UpdatesDialogProps) {
+	const { locale, messages } = useLocale();
+	const translateRefs = useMemo<TranslateRef[]>(
+		() =>
+			locale !== "vi" && updates.length > 0
+				? updates.map((item) => ({
+						table: "site_updates",
+						id: String(item.id),
+					}))
+				: [],
+		[locale, updates]
+	);
+	const { getField } = useDynamicTranslations(translateRefs);
+
 	// Progressive enhancement fallback for browsers without <dialog closedby="any"> (e.g., Safari)
 	useEffect(() => {
 		const dialog = dialogRef.current;
@@ -70,13 +89,13 @@ export function UpdatesDialog({
 					id="updates-dialog-title"
 					className="text-base font-extrabold tracking-tight text-[var(--ink-primary)]"
 				>
-					Cập nhật mới nhất
+					{messages.updates.title}
 				</h1>
 				<button
 					type="button"
 					autoFocus
 					onClick={onClose}
-					aria-label="Đóng thông báo cập nhật"
+					aria-label={messages.updates.closeAria}
 					className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer shrink-0"
 				>
 					<CloseIcon className="w-4 h-4" />
@@ -86,15 +105,38 @@ export function UpdatesDialog({
 			<div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[var(--border-default)]">
 				{loading && updates.length === 0 ? (
 					<p className="px-4 py-10 text-center text-sm text-[var(--ink-secondary)]">
-						Đang tải thông báo...
+						{messages.updates.loading}
 					</p>
 				) : updates.length === 0 ? (
 					<p className="px-4 py-10 text-center text-sm text-[var(--ink-secondary)]">
-						Chưa có thông báo cập nhật nào.
+						{messages.updates.empty}
 					</p>
 				) : (
 					updates.map((item) => {
 						const isNew = item.id > lastSeenBeforeOpen;
+						const itemId = String(item.id);
+						const title = getField("site_updates", itemId, "title", item.title);
+						const content = getField(
+							"site_updates",
+							itemId,
+							"content",
+							item.content
+						);
+						const translatedLinkLabel = getField(
+							"site_updates",
+							itemId,
+							"link_label",
+							""
+						);
+						const linkLabel =
+							translatedLinkLabel ||
+							(item.linkLabel && item.linkLabel !== "Xem ngay"
+								? item.linkLabel
+								: messages.updates.defaultLinkLabel);
+						const dateLabel = item.publishedAt
+							? formatLocalizedDate(item.publishedAt, locale) || item.dateLabel
+							: item.dateLabel;
+
 						return (
 							<article key={item.id} className="px-4 py-3.5 space-y-1.5">
 								<div className="flex flex-wrap items-center justify-between gap-2">
@@ -102,30 +144,30 @@ export function UpdatesDialog({
 										<span
 											className={`text-xs font-semibold px-2 py-0.5 rounded-full ${categoryBadgeClass(item.category)}`}
 										>
-											{item.categoryLabel}
+											{messages.updates.categories[item.category]}
 										</span>
 										{isNew && (
 											<span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/12 text-[var(--error-ink)]">
-												Mới
+												{messages.updates.newBadge}
 											</span>
 										)}
 									</div>
-									{item.dateLabel && (
+									{dateLabel && (
 										<time
 											dateTime={item.publishedAt}
 											className="text-xs text-[var(--ink-muted)] tabular-nums"
 										>
-											{item.dateLabel}
+											{dateLabel}
 										</time>
 									)}
 								</div>
 
 								<h2 className="text-sm font-bold text-[var(--ink-primary)] leading-snug">
-									{item.title}
+									{title}
 								</h2>
 
 								<p className="text-xs sm:text-sm text-[var(--ink-secondary)] leading-relaxed whitespace-pre-line">
-									{item.content}
+									{content}
 								</p>
 
 								{item.linkUrl && (
@@ -136,7 +178,7 @@ export function UpdatesDialog({
 												onClick={onClose}
 												className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-ink)] hover:underline"
 											>
-												<span>{item.linkLabel}</span>
+												<span>{linkLabel}</span>
 												<ExternalLinkIcon className="w-3 h-3" />
 											</Link>
 										) : (
@@ -147,7 +189,7 @@ export function UpdatesDialog({
 												onClick={onClose}
 												className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-ink)] hover:underline"
 											>
-												<span>{item.linkLabel}</span>
+												<span>{linkLabel}</span>
 												<ExternalLinkIcon className="w-3 h-3" />
 											</a>
 										)}

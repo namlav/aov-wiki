@@ -307,3 +307,25 @@ export function BellIcon({ className = "w-4 h-4" }: IconProps) {
 	);
 }
 
+export function GlobeIcon({ className = "w-4 h-4" }: IconProps) {
+	return (
+		<svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+			<circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.7" />
+			<ellipse
+				cx="10"
+				cy="10"
+				rx="3.4"
+				ry="7.5"
+				stroke="currentColor"
+				strokeWidth="1.7"
+			/>
+			<path
+				d="M2.8 10H17.2M3.9 6.5H16.1M3.9 13.5H16.1"
+				stroke="currentColor"
+				strokeWidth="1.5"
+				strokeLinecap="round"
+			/>
+		</svg>
+	);
+}
+

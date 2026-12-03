@@ -7,6 +7,7 @@ import type {
 	BuildSpellInfo,
 	HeroBuild,
 } from "./aov-taxonomy";
+import type { I18nCatalogMap } from "./i18n/core";
 
 export interface RawHeroBuildRow {
 	id: string;
@@ -48,6 +49,7 @@ export interface ArcanaLookupInfo {
 	color?: "red" | "purple" | "green" | null;
 	tier: number;
 	iconUrl: string;
+	i18n?: I18nCatalogMap;
 }
 
 export interface BuildLookupMaps {
@@ -137,6 +139,7 @@ function upsertArcanaSlot(
 		tier: info.tier || 3,
 		count,
 		iconUrl: info.iconUrl,
+		...(info.i18n ? { i18n: info.i18n } : {}),
 	});
 }
 

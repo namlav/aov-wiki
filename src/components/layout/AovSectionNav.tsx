@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { CATEGORY_META, type AovCategory } from "@/lib/aov-taxonomy";
 
 type AovSectionNavItem = "all" | "counter" | "builds" | AovCategory;
@@ -26,12 +27,14 @@ export function AovSectionNav({
 	onSelectCategory,
 	className = "",
 }: AovSectionNavProps) {
+	const { messages } = useLocale();
+
 	return (
 		<div
 			className={`relative z-10 max-w-[1140px] mx-auto px-4 mb-5 flex justify-center ${className}`.trim()}
 		>
 			<nav
-				aria-label="Danh mục AOV Wiki"
+				aria-label={messages.sectionNav.navAria}
 				className="liquid-glass-nav inline-flex max-w-full items-center gap-1 p-1 rounded-full overflow-x-auto no-scrollbar"
 			>
 				{onSelectAll ? (
@@ -41,7 +44,7 @@ export function AovSectionNav({
 						aria-current={activeItem === "all" ? "page" : undefined}
 						className={`${itemClass(activeItem === "all")} cursor-pointer`}
 					>
-						Tất cả
+						{messages.sectionNav.all}
 					</button>
 				) : (
 					<Link
@@ -49,7 +52,7 @@ export function AovSectionNav({
 						aria-current={activeItem === "all" ? "page" : undefined}
 						className={itemClass(activeItem === "all")}
 					>
-						Tất cả
+						{messages.sectionNav.all}
 					</Link>
 				)}
 
@@ -58,7 +61,7 @@ export function AovSectionNav({
 					aria-current={activeItem === "counter" ? "page" : undefined}
 					className={itemClass(activeItem === "counter")}
 				>
-					Khắc chế
+					{messages.sectionNav.counter}
 				</Link>
 
 				<Link
@@ -66,11 +69,12 @@ export function AovSectionNav({
 					aria-current={activeItem === "builds" ? "page" : undefined}
 					className={itemClass(activeItem === "builds")}
 				>
-					Builds
+					{messages.sectionNav.builds}
 				</Link>
 
 				{CATEGORY_META.map((cat) => {
 					const isActive = activeItem === cat.id;
+					const label = messages.sectionNav[cat.id];
 					if (onSelectCategory) {
 						return (
 							<button
@@ -80,7 +84,7 @@ export function AovSectionNav({
 								aria-current={isActive ? "page" : undefined}
 								className={`${itemClass(isActive)} cursor-pointer`}
 							>
-								{cat.label}
+								{label}
 							</button>
 						);
 					}
@@ -91,7 +95,7 @@ export function AovSectionNav({
 							aria-current={isActive ? "page" : undefined}
 							className={itemClass(isActive)}
 						>
-							{cat.label}
+							{label}
 						</Link>
 					);
 				})}

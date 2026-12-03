@@ -1,3 +1,5 @@
+import type { I18nCatalogMap } from "./i18n/core";
+
 export type AovCategory =
 	| "heroes"
 	| "items"
@@ -16,6 +18,16 @@ export interface AovEntry {
 	group?: string;
 	/** Arcana tier (1 | 2 | 3) */
 	tier?: number;
+	/** Multi-language catalog metadata from Supabase i18n JSONB */
+	i18n?: I18nCatalogMap;
+	/** Raw DB row ID for dynamic prose translation fallback */
+	dbId?: string;
+	/** Item gold price */
+	price?: number | null;
+	/** Spell cooldown in seconds */
+	cooldown?: number | null;
+	/** Raw Vietnamese prose (arcana stats.summary or enchantment/spell description) */
+	description?: string | null;
 }
 
 export type AovCatalog = Record<AovCategory, AovEntry[]>;
@@ -186,9 +198,11 @@ export interface HeroSummary {
 	role: string;
 	roleLabel: string;
 	iconUrl: string;
+	i18n?: I18nCatalogMap;
 }
 
 export interface CounterPick {
+	id?: string;
 	hero: HeroSummary;
 	priority: 1 | 2 | 3;
 	sortOrder: number;
@@ -206,6 +220,8 @@ export interface BuildCatalogItem {
 	name: string;
 	sub: string;
 	iconUrl: string;
+	i18n?: I18nCatalogMap;
+	price?: number | null;
 }
 
 export interface BuildItemSlot {
@@ -219,6 +235,7 @@ export interface BuildEnchantmentSlot {
 	faction: string;
 	factionLabel: string;
 	iconUrl: string;
+	i18n?: I18nCatalogMap;
 }
 
 export interface BuildArcanaSlot {
@@ -228,6 +245,7 @@ export interface BuildArcanaSlot {
 	tier: number;
 	count: number;
 	iconUrl: string;
+	i18n?: I18nCatalogMap;
 }
 
 export interface BuildSpellInfo {
@@ -236,6 +254,7 @@ export interface BuildSpellInfo {
 	cooldown: number | null;
 	description: string | null;
 	iconUrl: string;
+	i18n?: I18nCatalogMap;
 }
 
 export interface HeroBuild {
