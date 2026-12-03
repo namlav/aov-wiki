@@ -239,6 +239,7 @@ export const th: Messages = {
 		counterSectionSubtitleTemplate:
 			"ดูฮีโร่ที่แก้ทาง {name} ได้ดีที่สุดในแต่ละเลน",
 		defaultBuildTitleTemplate: "Build #{index}",
+		recommendedTitle: "แนะนำ",
 		itemsTitle: "ไอเทมแนะนำ",
 		itemsOrderTemplate: "ลำดับ 1 → {count}",
 		enchantmentsTitle: "พลังแฝง",

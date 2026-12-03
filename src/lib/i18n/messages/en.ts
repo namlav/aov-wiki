@@ -239,6 +239,7 @@ export const en: Messages = {
 		counterSectionSubtitleTemplate:
 			"See the strongest counter picks against {name} in each lane.",
 		defaultBuildTitleTemplate: "Build #{index}",
+		recommendedTitle: "Recommended",
 		itemsTitle: "Recommended Equipment",
 		itemsOrderTemplate: "Order 1 → {count}",
 		enchantmentsTitle: "Enchantments",

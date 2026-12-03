@@ -240,6 +240,7 @@ export const vi: Messages = {
 		counterSectionSubtitleTemplate:
 			"Xem các tướng khắc chế tốt nhất khi đối đầu với {name} theo từng đường.",
 		defaultBuildTitleTemplate: "Build #{index}",
+		recommendedTitle: "Khuyên dùng",
 		itemsTitle: "Trang bị khuyên dùng",
 		itemsOrderTemplate: "Thứ tự 1 → {count}",
 		enchantmentsTitle: "Phù hiệu",
