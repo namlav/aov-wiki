@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
+import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { buildR2Url } from "@/lib/aov-taxonomy";
 import "./globals.css";
 
@@ -33,7 +34,7 @@ export default function RootLayout({
 				/>
 			</head>
 			<body className={`${beVietnamPro.variable} antialiased`}>
-				{children}
+				<LocaleProvider>{children}</LocaleProvider>
 			</body>
 		</html>
 	);

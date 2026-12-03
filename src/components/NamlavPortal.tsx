@@ -1,22 +1,28 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CatalogBrowser } from "@/components/home/CatalogBrowser";
 import { ContactCard } from "@/components/home/ContactCard";
 import { DonateCard } from "@/components/home/DonateCard";
 import { LiquidHero } from "@/components/home/LiquidHero";
 import { MusicCard } from "@/components/home/MusicCard";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { NAMLAV_PROFILE } from "@/data/namlav-links";
 import {
-	normalizeVietnamese,
 	type AovCatalog,
 	type AovCategory,
 	type AovEntry,
 	type BrandMedia,
 	type HeroBuild,
 } from "@/lib/aov-taxonomy";
+import {
+	formatEntrySubtitle,
+	matchesMultilingualSearch,
+	normalizeSearchText,
+	resolveLocalizedName,
+} from "@/lib/i18n";
 
 const VALID_CATEGORIES = new Set<AovCategory>([
 	"heroes",
@@ -35,6 +41,7 @@ export function NamlavPortal({
 	brandMedia?: BrandMedia;
 	buildsByHero?: Record<string, HeroBuild[]>;
 }) {
+	const { locale, messages } = useLocale();
 	const logoUrl = brandMedia?.logoUrl || NAMLAV_PROFILE.avatar;
 	const donateQrUrl = brandMedia?.donateQrUrl || NAMLAV_PROFILE.donateQr;
 
@@ -50,23 +57,28 @@ export function NamlavPortal({
 	const lookupRef = useRef<HTMLElement>(null);
 
 	useEffect(() => {
-		const params = new URLSearchParams(window.location.search);
-		const heroSlug = params.get("hero")?.trim().toLowerCase();
-		if (heroSlug) {
-			const matched = catalog.heroes.find((h) => h.slug === heroSlug);
-			if (matched) {
-				setActiveNav("heroes");
-				setActiveTab("heroes");
-				setSelectedEntry(matched);
-				return;
+		const rafId = window.requestAnimationFrame(() => {
+			const params = new URLSearchParams(window.location.search);
+			const heroSlug = params.get("hero")?.trim().toLowerCase();
+			if (heroSlug) {
+				const matched = catalog.heroes.find((h) => h.slug === heroSlug);
+				if (matched) {
+					setActiveNav("heroes");
+					setActiveTab("heroes");
+					setSelectedEntry(matched);
+					return;
+				}
 			}
-		}
-		const cat = params.get("cat");
-		if (cat && VALID_CATEGORIES.has(cat as AovCategory)) {
-			const category = cat as AovCategory;
-			setActiveNav(category);
-			setActiveTab(category);
-		}
+			const cat = params.get("cat");
+			if (cat && VALID_CATEGORIES.has(cat as AovCategory)) {
+				const category = cat as AovCategory;
+				setActiveNav(category);
+				setActiveTab(category);
+			}
+		});
+		return () => {
+			window.cancelAnimationFrame(rafId);
+		};
 	}, [catalog.heroes]);
 
 	const allEntries = useMemo(
@@ -80,19 +92,31 @@ export function NamlavPortal({
 		[catalog]
 	);
 
-	const normalizedQuery = useMemo(() => normalizeVietnamese(query), [query]);
+	const normalizedQuery = useMemo(() => normalizeSearchText(query), [query]);
+
+	const matchesCatalogQuery = useCallback(
+		(item: AovEntry) => {
+			const sub = formatEntrySubtitle(item, locale, messages, undefined, {
+				allowVietnameseProseFallback: false,
+			});
+			const extraText =
+				locale === "vi" || !item.sub ? sub : `${sub} ${item.sub}`;
+			return matchesMultilingualSearch(
+				query,
+				item.name,
+				item.i18n,
+				extraText,
+				item.slug
+			);
+		},
+		[locale, messages, query]
+	);
 
 	const instantSuggestions = useMemo(() => {
 		if (!normalizedQuery) return [];
 		const pool = searchScope === "all" ? allEntries : catalog[searchScope];
-		return pool
-			.filter(
-				(item) =>
-					normalizeVietnamese(item.name).includes(normalizedQuery) ||
-					normalizeVietnamese(item.sub).includes(normalizedQuery)
-			)
-			.slice(0, 6);
-	}, [allEntries, catalog, normalizedQuery, searchScope]);
+		return pool.filter(matchesCatalogQuery).slice(0, 6);
+	}, [allEntries, catalog, matchesCatalogQuery, normalizedQuery, searchScope]);
 
 	const filteredEntries = useMemo(() => {
 		const isSearching = normalizedQuery.length > 0;
@@ -116,16 +140,14 @@ export function NamlavPortal({
 				}
 				return true;
 			}
-			return (
-				normalizeVietnamese(item.name).includes(normalizedQuery) ||
-				normalizeVietnamese(item.sub).includes(normalizedQuery)
-			);
+			return matchesCatalogQuery(item);
 		});
 	}, [
 		activeTab,
 		allEntries,
 		arcanaTier,
 		catalog,
+		matchesCatalogQuery,
 		normalizedQuery,
 		searchScope,
 		subFilter,
@@ -163,7 +185,7 @@ export function NamlavPortal({
 
 	function handlePickSuggestion(entry: AovEntry) {
 		setActiveTab(entry.category);
-		setQuery(entry.name);
+		setQuery(resolveLocalizedName(entry.name, entry.i18n, locale));
 		setSelectedEntry(entry);
 		if (lookupRef.current) {
 			lookupRef.current.scrollIntoView({ behavior: "smooth", block: "start" });

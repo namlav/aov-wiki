@@ -8,15 +8,20 @@ import {
 	SearchIcon,
 } from "@/components/Icons";
 import { HERO_SHORTCUT_LINKS, NAMLAV_PROFILE } from "@/data/namlav-links";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { AovSectionNav } from "@/components/layout/AovSectionNav";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { LiquidEmeraldStage } from "@/components/layout/LiquidEmeraldStage";
 import {
-	CATEGORY_LABELS,
 	type AovCatalog,
 	type AovCategory,
 	type AovEntry,
 } from "@/lib/aov-taxonomy";
+import {
+	formatEntrySubtitle,
+	formatMessage,
+	resolveLocalizedName,
+} from "@/lib/i18n";
 
 interface LiquidHeroProps {
 	catalog: AovCatalog;
@@ -51,6 +56,7 @@ export function LiquidHero({
 	onSubmitSearch,
 	onPickSuggestion,
 }: LiquidHeroProps) {
+	const { locale, messages } = useLocale();
 	const [searchOpen, setSearchOpen] = useState(false);
 	const searchBoxRef = useRef<HTMLDivElement>(null);
 
@@ -77,12 +83,12 @@ export function LiquidHero({
 
 			{/* Centered Emerald Liquid Glass Hero */}
 			<section
-				aria-label="Tìm kiếm và liên kết chính thức AOV WIKI"
+				aria-label={messages.hero.sectionAria}
 				className="relative z-10"
 			>
 				<div className="max-w-[1140px] mx-auto px-4 flex flex-col items-center text-center">
 					<div className="flex items-center justify-center gap-3.5 sm:gap-4 mb-5">
-						<BrandLogo src={logoUrl} alt="Logo AOV WIKI" />
+						<BrandLogo src={logoUrl} alt={messages.common.logoAlt} />
 						<h1 className="text-4xl sm:text-[46px] font-extrabold tracking-[-0.02em] leading-none text-white drop-shadow-[0_2px_14px_rgba(6,36,18,0.28)]">
 							{NAMLAV_PROFILE.name}
 						</h1>
@@ -96,12 +102,12 @@ export function LiquidHero({
 								onSubmitSearch(e);
 							}}
 							role="search"
-							aria-label="Tìm kiếm dữ liệu Liên Quân Mobile"
+							aria-label={messages.hero.searchFormAria}
 							className="liquid-glass-search flex items-center text-[#13241a] rounded-full h-[56px] pl-2 pr-2"
 						>
 							<div className="relative shrink-0 flex items-center">
 								<label htmlFor="search-scope" className="sr-only">
-									Phạm vi tìm kiếm
+									{messages.hero.searchScopeAria}
 								</label>
 								<select
 									id="search-scope"
@@ -111,14 +117,27 @@ export function LiquidHero({
 									}
 									className="appearance-none bg-transparent text-[#13241a] font-semibold text-xs sm:text-sm pl-3 sm:pl-4 pr-7 sm:pr-8 h-10 rounded-l-full focus:outline-none cursor-pointer max-w-[96px] sm:max-w-none"
 								>
-									<option value="all">Tất cả</option>
-									<option value="heroes">Tướng ({catalog.heroes.length})</option>
-									<option value="items">Trang bị ({catalog.items.length})</option>
-									<option value="arcana">Bảng ngọc ({catalog.arcana.length})</option>
-									<option value="enchantment">
-										Phù hiệu ({catalog.enchantment.length})
+									<option value="all">{messages.common.all}</option>
+									<option value="heroes">
+										{messages.taxonomy.categories.heroes} (
+										{catalog.heroes.length})
 									</option>
-									<option value="spells">Phụ trợ ({catalog.spells.length})</option>
+									<option value="items">
+										{messages.taxonomy.categories.items} ({catalog.items.length}
+										)
+									</option>
+									<option value="arcana">
+										{messages.taxonomy.categories.arcana} (
+										{catalog.arcana.length})
+									</option>
+									<option value="enchantment">
+										{messages.taxonomy.categories.enchantment} (
+										{catalog.enchantment.length})
+									</option>
+									<option value="spells">
+										{messages.taxonomy.categories.spells} (
+										{catalog.spells.length})
+									</option>
 								</select>
 								<ChevronDownIcon className="w-4 h-4 text-[#2c4a38] pointer-events-none absolute right-1.5 sm:right-2" />
 							</div>
@@ -130,7 +149,7 @@ export function LiquidHero({
 
 							<div className="flex-1 flex items-center min-w-0 px-1.5 sm:px-2">
 								<label htmlFor="aov-search-input" className="sr-only">
-									Tìm tướng, trang bị, bảng ngọc, phù hiệu, phụ trợ
+									{messages.hero.searchInputAria}
 								</label>
 								<input
 									id="aov-search-input"
@@ -141,14 +160,14 @@ export function LiquidHero({
 										onChangeQuery(e.target.value);
 										setSearchOpen(true);
 									}}
-									placeholder="Tìm tướng, trang bị, ngọc, phù hiệu..."
+									placeholder={messages.hero.searchPlaceholder}
 									className="w-full min-w-0 bg-transparent text-[13px] sm:text-[15px] text-[#13241a] placeholder:text-[#3b5746] focus:outline-none focus-visible:outline-none"
 								/>
 								{query && (
 									<button
 										type="button"
 										onClick={onClearQuery}
-										aria-label="Xóa từ khóa tìm kiếm"
+										aria-label={messages.hero.searchClearAria}
 										className="p-1.5 text-[#3b5746] hover:text-[#13241a] cursor-pointer shrink-0"
 									>
 										<CloseIcon className="w-4 h-4" />
@@ -167,55 +186,73 @@ export function LiquidHero({
 								className="liquid-glass-cta h-10 px-3.5 sm:px-5 rounded-full text-white font-bold text-xs sm:text-sm tracking-wide inline-flex items-center gap-1.5 cursor-pointer shrink-0"
 							>
 								<SearchIcon className="w-4 h-4 sm:hidden" />
-								<span className="hidden sm:inline">TÌM</span>
+								<span className="hidden sm:inline">
+									{messages.hero.searchSubmit}
+								</span>
 							</button>
 						</form>
 
 						{searchOpen && normalizedQuery.length > 0 && (
 							<div
 								role="listbox"
-								aria-label="Kết quả gợi ý nhanh"
+								aria-label={messages.hero.suggestionsAria}
 								className="absolute left-0 right-0 top-[64px] z-30 bg-[var(--surface-card)] text-[var(--ink-primary)] border border-[var(--border-default)] rounded-2xl shadow-[var(--shadow-popover)] overflow-hidden text-left animate-panel-reveal"
 							>
 								{instantSuggestions.length > 0 ? (
 									<ul className="divide-y divide-[var(--border-default)]">
-										{instantSuggestions.map((item) => (
-											<li key={`${item.category}-${item.id}`}>
-												<button
-													type="button"
-													onClick={() => {
-														setSearchOpen(false);
-														onPickSuggestion(item);
-													}}
-													className="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-[var(--surface-hover)] transition-colors text-left cursor-pointer"
-												>
-													<img
-														src={item.image}
-														alt=""
-														width={36}
-														height={36}
-														className="w-9 h-9 rounded-lg object-cover border border-[var(--border-default)] bg-[var(--surface-subtle)] shrink-0"
-													/>
-													<div className="min-w-0 flex-1">
-														<div className="text-sm font-semibold text-[var(--ink-primary)] truncate">
-															{item.name}
-														</div>
-														{item.sub && (
-															<div className="text-xs text-[var(--ink-secondary)] truncate">
-																{item.sub}
+										{instantSuggestions.map((item) => {
+											const displayName = resolveLocalizedName(
+												item.name,
+												item.i18n,
+												locale
+											);
+											const displaySub = formatEntrySubtitle(
+												item,
+												locale,
+												messages,
+												undefined,
+												{ allowVietnameseProseFallback: false }
+											);
+											return (
+												<li key={`${item.category}-${item.id}`}>
+													<button
+														type="button"
+														onClick={() => {
+															setSearchOpen(false);
+															onPickSuggestion(item);
+														}}
+														className="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-[var(--surface-hover)] transition-colors text-left cursor-pointer"
+													>
+														<img
+															src={item.image}
+															alt=""
+															width={36}
+															height={36}
+															className="w-9 h-9 rounded-lg object-cover border border-[var(--border-default)] bg-[var(--surface-subtle)] shrink-0"
+														/>
+														<div className="min-w-0 flex-1">
+															<div className="text-sm font-semibold text-[var(--ink-primary)] truncate">
+																{displayName}
 															</div>
-														)}
-													</div>
-													<span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-[var(--brand-100)] text-[var(--brand-ink)] shrink-0">
-														{CATEGORY_LABELS[item.category]}
-													</span>
-												</button>
-											</li>
-										))}
+															{displaySub && (
+																<div className="text-xs text-[var(--ink-secondary)] truncate">
+																	{displaySub}
+																</div>
+															)}
+														</div>
+														<span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-[var(--brand-100)] text-[var(--brand-ink)] shrink-0">
+															{messages.taxonomy.categories[item.category]}
+														</span>
+													</button>
+												</li>
+											);
+										})}
 									</ul>
 								) : (
 									<div className="px-4 py-5 text-sm text-[var(--ink-secondary)] text-center">
-										Không tìm thấy mục nào khớp với &ldquo;{query}&rdquo;.
+										{formatMessage(messages.hero.suggestionsEmptyTemplate, {
+											query,
+										})}
 									</div>
 								)}
 							</div>
@@ -225,7 +262,7 @@ export function LiquidHero({
 					{/* 9 Liquid-Glass Creator Shortcut Pills */}
 					<div
 						id="linkbio"
-						aria-label="Liên kết chính thức của Nam Lav"
+						aria-label={messages.hero.shortcutsAria}
 						className="flex flex-wrap items-center justify-center gap-2 max-w-[940px]"
 					>
 						{HERO_SHORTCUT_LINKS.map((link) => (

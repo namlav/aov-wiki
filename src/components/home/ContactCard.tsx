@@ -1,19 +1,39 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "@/components/i18n/LocaleProvider";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ContactCard() {
+	const { locale, messages } = useLocale();
+	const contact = messages.sidebar.contact;
+
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
 	const [website, setWebsite] = useState("");
-	const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">(
-		"idle"
-	);
+	const [status, setStatus] = useState<
+		"idle" | "submitting" | "success" | "error"
+	>("idle");
 	const [feedback, setFeedback] = useState("");
 
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		if (status === "submitting") return;
+
+		const trimmedName = name.trim();
+		const trimmedEmail = email.trim();
+
+		if (trimmedName.length < 2 || trimmedName.length > 120) {
+			setStatus("error");
+			setFeedback(contact.errorInvalidName);
+			return;
+		}
+		if (!EMAIL_RE.test(trimmedEmail) || trimmedEmail.length > 254) {
+			setStatus("error");
+			setFeedback(contact.errorInvalidEmail);
+			return;
+		}
 
 		setStatus("submitting");
 		setFeedback("");
@@ -22,7 +42,11 @@ export function ContactCard() {
 			const res = await fetch("/api/contact", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ name, email, website }),
+				body: JSON.stringify({
+					name: trimmedName,
+					email: trimmedEmail,
+					website,
+				}),
 			});
 			const data = (await res.json()) as {
 				ok?: boolean;
@@ -30,21 +54,33 @@ export function ContactCard() {
 				error?: string;
 			};
 
+			if (res.status === 429) {
+				setStatus("error");
+				setFeedback(
+					locale === "vi" && data.error ? data.error : contact.errorRateLimit
+				);
+				return;
+			}
+
 			if (!res.ok || !data.ok) {
 				setStatus("error");
 				setFeedback(
-					data.error ?? "Không thể gửi thông tin. Vui lòng kiểm tra lại."
+					locale === "vi" && data.error ? data.error : contact.errorGeneric
 				);
 				return;
 			}
 
 			setStatus("success");
-			setFeedback(data.message ?? "Cảm ơn bạn đã liên hệ với Nam Lav!");
+			setFeedback(
+				locale === "vi" && data.message
+					? data.message
+					: contact.successFallback
+			);
 			setName("");
 			setEmail("");
 		} catch {
 			setStatus("error");
-			setFeedback("Lỗi kết nối mạng. Vui lòng thử lại sau giây lát.");
+			setFeedback(contact.errorNetwork);
 		}
 	}
 
@@ -58,7 +94,7 @@ export function ContactCard() {
 				id="contact-heading"
 				className="text-sm font-bold text-[var(--ink-primary)] mb-3"
 			>
-				Contact Me
+				{contact.title}
 			</h2>
 
 			<form onSubmit={handleSubmit} className="space-y-2.5" noValidate>
@@ -77,7 +113,7 @@ export function ContactCard() {
 						htmlFor="contact-name"
 						className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1"
 					>
-						Name
+						{contact.nameLabel}
 					</label>
 					<input
 						id="contact-name"
@@ -87,7 +123,7 @@ export function ContactCard() {
 						autoComplete="name"
 						value={name}
 						onChange={(e) => setName(e.target.value)}
-						placeholder="Nhập tên của bạn"
+						placeholder={contact.namePlaceholder}
 						className="w-full h-9 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface-subtle)] text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--brand-500)] focus:bg-[var(--surface-card)] focus:outline-none transition-colors"
 					/>
 				</div>
@@ -97,7 +133,7 @@ export function ContactCard() {
 						htmlFor="contact-email"
 						className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1"
 					>
-						Email
+						{contact.emailLabel}
 					</label>
 					<input
 						id="contact-email"
@@ -107,7 +143,7 @@ export function ContactCard() {
 						autoComplete="email"
 						value={email}
 						onChange={(e) => setEmail(e.target.value)}
-						placeholder="email@example.com"
+						placeholder={contact.emailPlaceholder}
 						className="w-full h-9 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface-subtle)] text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--brand-500)] focus:bg-[var(--surface-card)] focus:outline-none transition-colors"
 					/>
 				</div>
@@ -117,7 +153,7 @@ export function ContactCard() {
 					disabled={status === "submitting"}
 					className="w-full h-10 rounded-lg bg-[var(--brand-600)] hover:bg-[var(--brand-700)] disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer"
 				>
-					{status === "submitting" ? "Đang gửi..." : "Submit"}
+					{status === "submitting" ? contact.submitSending : contact.submitIdle}
 				</button>
 
 				{feedback && (

@@ -1,10 +1,14 @@
+"use client";
+
 import { StarIcon } from "@/components/Icons";
+import { useLocale } from "@/components/i18n/LocaleProvider";
+import type { AovLane, HeroSummary, LaneMatchup } from "@/lib/aov-taxonomy";
 import {
-	type AovLane,
-	type HeroSummary,
-	type LaneMatchup,
-	LANE_META,
-} from "@/lib/aov-taxonomy";
+	formatMessage,
+	type Locale,
+	type Messages,
+	resolveLocalizedName,
+} from "@/lib/i18n";
 
 export type CounterLaneFilter = "all" | AovLane;
 export type CounterViewMode = "vs" | "my" | "sheet";
@@ -23,39 +27,50 @@ export interface ReverseCounterEntry {
 	}[];
 }
 
-export const PRIORITY_META: Record<
-	1 | 2 | 3,
-	{ label: string; badgeClass: string; desc: string }
-> = {
-	3: {
-		label: "Khắc chế cứng",
-		badgeClass:
-			"bg-emerald-600/12 text-[var(--brand-ink)] border border-emerald-600/25",
-		desc: "Ưu tiên chọn cao nhất, áp đảo trực diện bộ kỹ năng.",
-	},
-	2: {
-		label: "Khắc chế tốt",
-		badgeClass:
-			"bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/25",
-		desc: "Lợi thế rõ rệt khi đi đường và trao đổi chiêu thức.",
-	},
-	1: {
-		label: "Tình huống",
-		badgeClass:
-			"bg-[var(--surface-subtle)] text-[var(--ink-secondary)] border border-[var(--border-default)]",
-		desc: "Hiệu quả theo kèo kỹ năng hoặc đội hình giao tranh.",
-	},
+const PRIORITY_BADGE_CLASS: Record<1 | 2 | 3, string> = {
+	3: "bg-emerald-600/12 text-[var(--brand-ink)] border border-emerald-600/25",
+	2: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/25",
+	1: "bg-[var(--surface-subtle)] text-[var(--ink-secondary)] border border-[var(--border-default)]",
 };
 
-export function getLaneShortLabel(lane: AovLane): string {
-	return LANE_META.find((l) => l.id === lane)?.shortLabel ?? lane;
+export function getPriorityMeta(
+	priority: 1 | 2 | 3,
+	messages: Messages
+): { label: string; badgeClass: string; desc: string } {
+	const key = String(priority) as "1" | "2" | "3";
+	return {
+		label: messages.counter.priorityLabels[key],
+		badgeClass: PRIORITY_BADGE_CLASS[priority],
+		desc: messages.counter.priorityDescriptions[key],
+	};
+}
+
+export function getLaneShortLabel(lane: AovLane, messages: Messages): string {
+	return messages.taxonomy.lanes[lane]?.shortLabel ?? lane;
+}
+
+export function getCounterHeroRoleLabel(
+	hero: HeroSummary,
+	locale: Locale,
+	messages: Messages
+): string {
+	const rolesMap = messages.taxonomy.roles as Record<string, string>;
+	const roleKey = (hero.role ?? "").toLowerCase();
+	return (
+		(roleKey && rolesMap[roleKey]) ||
+		(locale === "vi" ? hero.roleLabel : "") ||
+		messages.taxonomy.subtitles.heroFallback
+	);
 }
 
 export function PriorityStars({ priority }: { priority: 1 | 2 | 3 }) {
+	const { messages } = useLocale();
 	return (
 		<div
 			className="inline-flex items-center gap-0.5 shrink-0"
-			aria-label={`${priority} trên 3 sao`}
+			aria-label={formatMessage(messages.counter.priorityStarsAriaTemplate, {
+				priority,
+			})}
 		>
 			{[1, 2, 3].map((step) => {
 				const filled = step <= priority;
@@ -82,6 +97,7 @@ export function EmptyFilterState({
 	message: string;
 	onReset: () => void;
 }) {
+	const { messages } = useLocale();
 	return (
 		<div className="py-10 text-center">
 			<p className="text-sm font-medium text-[var(--ink-secondary)] mb-2">
@@ -92,7 +108,7 @@ export function EmptyFilterState({
 				onClick={onReset}
 				className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
 			>
-				Xóa bộ lọc tìm kiếm
+				{messages.counter.resetSearchLabel}
 			</button>
 		</div>
 	);
@@ -117,6 +133,8 @@ export function HeroSelectorGrid({
 	onSelect: (slug: string) => void;
 	onResetSearch: () => void;
 }) {
+	const { locale, messages } = useLocale();
+
 	return (
 		<section
 			className={`${
@@ -129,7 +147,9 @@ export function HeroSelectorGrid({
 					<p className="text-xs text-[var(--ink-muted)] mt-0.5">{subtitle}</p>
 				</div>
 				<span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-secondary)] tabular-nums shrink-0">
-					{heroes.length} tướng
+					{formatMessage(messages.counter.heroCountBadgeTemplate, {
+						count: heroes.length,
+					})}
 				</span>
 			</div>
 
@@ -139,6 +159,7 @@ export function HeroSelectorGrid({
 				<div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-4 gap-2">
 					{heroes.map((hero) => {
 						const isSelected = selectedSlug === hero.slug;
+						const heroName = resolveLocalizedName(hero.name, hero.i18n, locale);
 						return (
 							<button
 								key={hero.slug}
@@ -153,7 +174,7 @@ export function HeroSelectorGrid({
 							>
 								<img
 									src={hero.iconUrl}
-									alt={hero.name}
+									alt={heroName}
 									width={48}
 									height={48}
 									loading="lazy"
@@ -166,7 +187,7 @@ export function HeroSelectorGrid({
 											: "font-medium text-[var(--ink-primary)]"
 									}`}
 								>
-									{hero.name}
+									{heroName}
 								</span>
 							</button>
 						);

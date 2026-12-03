@@ -48,6 +48,7 @@ async function fetchBuildDirectoryRaw(): Promise<CachedBuildDirectory> {
 			role: h.group ?? "",
 			roleLabel: h.sub || "Tướng",
 			iconUrl: h.image,
+			...(h.i18n ? { i18n: h.i18n } : {}),
 		}))
 		.sort((a, b) => a.name.localeCompare(b.name, "vi"));
 
@@ -81,7 +82,7 @@ async function fetchBuildDirectoryRaw(): Promise<CachedBuildDirectory> {
 
 export const loadBuildDirectory = unstable_cache(
 	fetchBuildDirectoryRaw,
-	["hero-build-catalog-v1"],
+	["hero-build-catalog-v2"],
 	{ revalidate: 60 }
 );
 

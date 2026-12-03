@@ -9,7 +9,12 @@ import {
 	type LaneMatchup,
 	ROLE_LABELS,
 } from "@/lib/aov-taxonomy";
-import { getSupabaseClient } from "@/lib/supabase";
+import type { I18nCatalogMap } from "@/lib/i18n/core";
+import {
+	getSupabaseClient,
+	sanitizeI18nCatalogMap,
+	selectWithI18nFallback,
+} from "@/lib/supabase";
 
 export interface CounterCatalog {
 	lanes: Record<AovLane, LaneMatchup[]>;
@@ -21,9 +26,11 @@ interface RawHeroRow {
 	name: string;
 	role: string | null;
 	icon_path: string;
+	i18n?: unknown;
 }
 
 interface RawCounterRow {
+	id?: string | null;
 	lane: string;
 	target_hero_slug: string;
 	counter_hero_slug: string;
@@ -36,15 +43,17 @@ function toCounterHero(
 	slug: string,
 	name: string,
 	role: string | null,
-	iconPath: string
+	iconPath: string,
+	i18n?: I18nCatalogMap
 ): HeroSummary {
-	const normalizedRole = role ?? "";
+	const normalizedRole = (role ?? "").trim().toLowerCase();
 	return {
 		slug,
 		name,
 		role: normalizedRole,
 		roleLabel: ROLE_LABELS[normalizedRole] ?? (normalizedRole || "Tướng"),
 		iconUrl: buildR2Url(iconPath),
+		...(i18n ? { i18n } : {}),
 	};
 }
 
@@ -69,15 +78,21 @@ async function fetchHeroCountersRaw(): Promise<CounterCatalog> {
 	}
 
 	const [heroesRes, countersRes, assetsRes] = await Promise.all([
-		supabase
-			.from("heroes")
-			.select("slug, name, role, icon_path")
-			.order("id", { ascending: true })
-			.limit(500),
+		selectWithI18nFallback<RawHeroRow>((includeI18n) =>
+			supabase
+				.from("heroes")
+				.select(
+					includeI18n
+						? "slug, name, role, icon_path, i18n"
+						: "slug, name, role, icon_path"
+				)
+				.order("id", { ascending: true })
+				.limit(500)
+		),
 		supabase
 			.from("hero_counters")
 			.select(
-				"lane, target_hero_slug, counter_hero_slug, priority, sort_order, note"
+				"id, lane, target_hero_slug, counter_hero_slug, priority, sort_order, note"
 			)
 			.order("priority", { ascending: false })
 			.order("sort_order", { ascending: true })
@@ -103,10 +118,11 @@ async function fetchHeroCountersRaw(): Promise<CounterCatalog> {
 	}
 
 	const heroMap = new Map<string, HeroSummary>();
-	for (const row of heroesRes.data as RawHeroRow[]) {
+	for (const row of heroesRes.data) {
+		const i18n = sanitizeI18nCatalogMap(row.i18n);
 		heroMap.set(
 			row.slug,
-			toCounterHero(row.slug, row.name, row.role, row.icon_path)
+			toCounterHero(row.slug, row.name, row.role, row.icon_path, i18n)
 		);
 	}
 
@@ -129,6 +145,7 @@ async function fetchHeroCountersRaw(): Promise<CounterCatalog> {
 
 		const existing = laneGroup.get(row.target_hero_slug) ?? [];
 		existing.push({
+			...(row.id ? { id: String(row.id) } : {}),
 			hero: counterHero,
 			priority: clampPriority(row.priority),
 			sortOrder: row.sort_order,
@@ -162,6 +179,6 @@ async function fetchHeroCountersRaw(): Promise<CounterCatalog> {
 
 export const loadHeroCounters = unstable_cache(
 	fetchHeroCountersRaw,
-	["hero-counters-catalog-v1"],
+	["hero-counters-catalog-v2"],
 	{ revalidate: 60 }
 );

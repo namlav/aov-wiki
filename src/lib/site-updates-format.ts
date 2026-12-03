@@ -22,21 +22,20 @@ export interface SiteUpdateItem {
 	title: string;
 	content: string;
 	category: SiteUpdateCategory;
-	categoryLabel: string;
 	linkUrl: string | null;
 	linkLabel: string;
 	publishedAt: string;
 	dateLabel: string;
 }
 
-export const UPDATE_CATEGORY_LABELS: Record<SiteUpdateCategory, string> = {
-	build: "Build mới",
-	item: "Trang bị",
-	counter: "Khắc chế",
-	feature: "Tính năng mới",
-	fix: "Sửa lỗi",
-	other: "Cập nhật",
-};
+const SITE_UPDATE_CATEGORIES = new Set<SiteUpdateCategory>([
+	"build",
+	"item",
+	"counter",
+	"feature",
+	"fix",
+	"other",
+]);
 
 const DATE_FORMATTER = new Intl.DateTimeFormat("vi-VN", {
 	timeZone: "Asia/Ho_Chi_Minh",
@@ -47,10 +46,9 @@ const DATE_FORMATTER = new Intl.DateTimeFormat("vi-VN", {
 
 function normalizeCategory(raw: string | null | undefined): SiteUpdateCategory {
 	const key = (raw ?? "").trim().toLowerCase();
-	if (Object.hasOwn(UPDATE_CATEGORY_LABELS, key)) {
-		return key as SiteUpdateCategory;
-	}
-	return "other";
+	return SITE_UPDATE_CATEGORIES.has(key as SiteUpdateCategory)
+		? (key as SiteUpdateCategory)
+		: "other";
 }
 
 function sanitizeUpdateLink(raw: string | null | undefined): string | null {
@@ -100,13 +98,11 @@ export function normalizeSiteUpdates(
 			continue;
 		}
 
-		const category = normalizeCategory(row.category);
 		items.push({
 			id: row.id,
 			title,
 			content,
-			category,
-			categoryLabel: UPDATE_CATEGORY_LABELS[category],
+			category: normalizeCategory(row.category),
 			linkUrl: sanitizeUpdateLink(row.link_url),
 			linkLabel: (row.link_label ?? "").trim() || "Xem ngay",
 			publishedAt: row.published_at ?? "",

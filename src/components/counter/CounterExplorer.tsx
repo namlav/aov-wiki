@@ -14,14 +14,19 @@ import {
 import {
 	type CounterLaneFilter,
 	type CounterViewMode,
+	getCounterHeroRoleLabel,
 	getLaneShortLabel,
+	getPriorityMeta,
 	HeroSelectorGrid,
-	PRIORITY_META,
 	PriorityStars,
 	type ReverseCounterEntry,
 	type TargetHeroGroup,
 } from "@/components/counter/CounterShared";
 import { CounterSheetView } from "@/components/counter/CounterSheetView";
+import {
+	useDynamicTranslations,
+	useLocale,
+} from "@/components/i18n/LocaleProvider";
 import { AovSectionNav } from "@/components/layout/AovSectionNav";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { LiquidEmeraldStage } from "@/components/layout/LiquidEmeraldStage";
@@ -29,11 +34,15 @@ import {
 	type AovLane,
 	LANE_IDS,
 	type LaneMatchup,
-	LANE_LABELS,
-	LANE_META,
-	normalizeVietnamese,
 } from "@/lib/aov-taxonomy";
 import type { CounterCatalog } from "@/lib/counter-data";
+import {
+	formatMessage,
+	getLocaleOption,
+	matchesMultilingualSearch,
+	resolveLocalizedName,
+} from "@/lib/i18n";
+import type { TranslateRef } from "@/lib/translate-utils";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
 
 interface CounterExplorerProps {
@@ -62,11 +71,15 @@ export function CounterExplorer({
 	initialHeroSlug,
 	initialMode,
 }: CounterExplorerProps) {
+	const { locale, messages } = useLocale();
 	const [activeLane, setActiveLane] = useState<CounterLaneFilter>(initialLane);
 	const [mode, setMode] = useState<CounterViewMode>(initialMode);
 	const [search, setSearch] = useState("");
 	const [searchActive, setSearchActive] = useState(false);
 	const { copied, copy } = useCopyFeedback();
+
+	const intlLocale = getLocaleOption(locale).intlLocale;
+	const rolesMap = messages.taxonomy.roles as Record<string, string>;
 
 	const allMatchups = useMemo<LaneMatchup[]>(
 		() => LANE_IDS.flatMap((lane) => catalog.lanes[lane] ?? []),
@@ -76,8 +89,11 @@ export function CounterExplorer({
 	const allUniqueTargetCount = new Set(allMatchups.map((m) => m.target.slug))
 		.size;
 
-	const laneMatchups =
-		activeLane === "all" ? allMatchups : (catalog.lanes[activeLane] ?? []);
+	const laneMatchups = useMemo(
+		() =>
+			activeLane === "all" ? allMatchups : (catalog.lanes[activeLane] ?? []),
+		[activeLane, allMatchups, catalog.lanes]
+	);
 
 	const targetGroups = useMemo<TargetHeroGroup[]>(
 		() => groupMatchupsByTarget(laneMatchups),
@@ -106,15 +122,21 @@ export function CounterExplorer({
 				beats: entry.beats.sort(
 					(a, b) =>
 						b.priority - a.priority ||
-						a.target.name.localeCompare(b.target.name, "vi")
+						resolveLocalizedName(a.target.name, a.target.i18n, locale).localeCompare(
+							resolveLocalizedName(b.target.name, b.target.i18n, locale),
+							intlLocale
+						)
 				),
 			}))
 			.sort(
 				(a, b) =>
 					b.beats.length - a.beats.length ||
-					a.hero.name.localeCompare(b.hero.name, "vi")
+					resolveLocalizedName(a.hero.name, a.hero.i18n, locale).localeCompare(
+						resolveLocalizedName(b.hero.name, b.hero.i18n, locale),
+						intlLocale
+					)
 			);
-	}, [laneMatchups]);
+	}, [laneMatchups, locale, intlLocale]);
 
 	const resolveDefaultSlug = (
 		targetLane: CounterLaneFilter,
@@ -217,41 +239,60 @@ export function CounterExplorer({
 		}
 	};
 
-	const normalizedQuery = normalizeVietnamese(search);
+	const trimmedSearch = search.trim();
 
 	const filteredTargetHeroes = useMemo(() => {
-		if (!normalizedQuery) return targetGroups.map((g) => g.target);
+		if (!trimmedSearch) return targetGroups.map((g) => g.target);
 		return targetGroups
-			.filter(
-				(g) =>
-					normalizeVietnamese(g.target.name).includes(normalizedQuery) ||
-					g.target.slug.includes(normalizedQuery)
+			.filter((g) =>
+				matchesMultilingualSearch(
+					trimmedSearch,
+					g.target.name,
+					g.target.i18n,
+					rolesMap[g.target.role] ?? g.target.roleLabel,
+					g.target.slug
+				)
 			)
 			.map((g) => g.target);
-	}, [targetGroups, normalizedQuery]);
+	}, [targetGroups, trimmedSearch, rolesMap]);
 
 	const filteredSheetMatchups = useMemo<LaneMatchup[]>(() => {
-		if (!normalizedQuery) return laneMatchups;
+		if (!trimmedSearch) return laneMatchups;
 		return laneMatchups.filter(
 			(m) =>
-				normalizeVietnamese(m.target.name).includes(normalizedQuery) ||
-				m.target.slug.includes(normalizedQuery) ||
+				matchesMultilingualSearch(
+					trimmedSearch,
+					m.target.name,
+					m.target.i18n,
+					rolesMap[m.target.role] ?? m.target.roleLabel,
+					m.target.slug
+				) ||
 				m.counters.some((c) =>
-					normalizeVietnamese(c.hero.name).includes(normalizedQuery)
+					matchesMultilingualSearch(
+						trimmedSearch,
+						c.hero.name,
+						c.hero.i18n,
+						rolesMap[c.hero.role] ?? c.hero.roleLabel,
+						c.hero.slug
+					)
 				)
 		);
-	}, [laneMatchups, normalizedQuery]);
+	}, [laneMatchups, trimmedSearch, rolesMap]);
 
 	const filteredReverse = useMemo<ReverseCounterEntry[]>(() => {
-		if (!normalizedQuery) return reverseEntries;
-		return reverseEntries.filter(
-			(entry) =>
-				normalizeVietnamese(entry.hero.name).includes(normalizedQuery) ||
-				entry.hero.slug.includes(normalizedQuery)
+		if (!trimmedSearch) return reverseEntries;
+		return reverseEntries.filter((entry) =>
+			matchesMultilingualSearch(
+				trimmedSearch,
+				entry.hero.name,
+				entry.hero.i18n,
+				rolesMap[entry.hero.role] ?? entry.hero.roleLabel,
+				entry.hero.slug
+			)
 		);
-	}, [reverseEntries, normalizedQuery]);
+	}, [reverseEntries, trimmedSearch, rolesMap]);
 
-	const prioritizeSelectorOnMobile = searchActive && normalizedQuery.length > 0;
+	const prioritizeSelectorOnMobile = searchActive && trimmedSearch.length > 0;
 
 	const submitSearch = () => {
 		searchInputRef.current?.blur();
@@ -272,6 +313,22 @@ export function CounterExplorer({
 		targetGroups[0] ??
 		null;
 
+	const visibleCounterRefs = useMemo<TranslateRef[]>(() => {
+		if (locale === "vi" || mode !== "vs" || !activeTargetGroup) return [];
+		const refs: TranslateRef[] = [];
+		for (const matchup of activeTargetGroup.matchups) {
+			for (const pick of matchup.counters) {
+				if (pick.id && pick.note?.trim()) {
+					refs.push({ table: "hero_counters", id: pick.id });
+				}
+			}
+		}
+		return refs;
+	}, [locale, mode, activeTargetGroup]);
+
+	const { getField, isTranslating } =
+		useDynamicTranslations(visibleCounterRefs);
+
 	const activeReverse: ReverseCounterEntry | null =
 		reverseEntries.find((e) => e.hero.slug === selectedSlug) ??
 		reverseEntries[0] ??
@@ -282,11 +339,15 @@ export function CounterExplorer({
 		: [];
 
 	const laneTabs: { id: CounterLaneFilter; label: string; count: number }[] = [
-		{ id: "all", label: "Tất cả", count: allUniqueTargetCount },
-		...LANE_META.map((lane) => ({
-			id: lane.id,
-			label: lane.label,
-			count: catalog.lanes[lane.id]?.length ?? 0,
+		{
+			id: "all",
+			label: messages.counter.laneAll,
+			count: allUniqueTargetCount,
+		},
+		...LANE_IDS.map((laneId) => ({
+			id: laneId,
+			label: messages.taxonomy.lanes[laneId].label,
+			count: catalog.lanes[laneId]?.length ?? 0,
 		})),
 	];
 
@@ -294,16 +355,44 @@ export function CounterExplorer({
 		activeLane === "all"
 			? {
 					id: "all" as const,
-					label: "Tất cả",
-					shortLabel: "Tất cả",
-					subtitle: "Toàn bộ 5 vị trí đường trên bản đồ",
+					label: messages.counter.laneAll,
+					shortLabel: messages.counter.laneAll,
+					subtitle: messages.counter.allLanesSubtitle,
 				}
-			: (LANE_META.find((l) => l.id === activeLane) ?? LANE_META[0]);
+			: {
+					id: activeLane,
+					...messages.taxonomy.lanes[activeLane],
+				};
 
 	const totalLaneSuggestions = laneMatchups.reduce(
 		(sum, m) => sum + m.counters.length,
 		0
 	);
+
+	const activeTargetName = activeTargetGroup
+		? resolveLocalizedName(
+				activeTargetGroup.target.name,
+				activeTargetGroup.target.i18n,
+				locale
+			)
+		: "";
+	const activeTargetRole = activeTargetGroup
+		? getCounterHeroRoleLabel(activeTargetGroup.target, locale, messages)
+		: "";
+	const activeTargetPickCount = activeTargetGroup
+		? activeTargetGroup.matchups.reduce((sum, m) => sum + m.counters.length, 0)
+		: 0;
+
+	const activeReverseName = activeReverse
+		? resolveLocalizedName(
+				activeReverse.hero.name,
+				activeReverse.hero.i18n,
+				locale
+			)
+		: "";
+	const activeReverseRole = activeReverse
+		? getCounterHeroRoleLabel(activeReverse.hero, locale, messages)
+		: "";
 
 	return (
 		<>
@@ -317,19 +406,22 @@ export function CounterExplorer({
 				{/* Unified Logo + Title + Lane Switcher */}
 				<div className="relative z-10 max-w-[1140px] mx-auto px-4 flex flex-col items-center text-center">
 					<div className="flex items-center justify-center gap-3.5 sm:gap-4 mb-3">
-						<BrandLogo src={catalog.siteLogoUrl} alt="Logo AOV WIKI" />
+						<BrandLogo
+							src={catalog.siteLogoUrl}
+							alt={messages.common.logoAlt}
+						/>
 						<h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(6,36,18,0.28)] text-left">
-							Khắc chế tướng theo đường
+							{messages.counter.heroTitle}
 						</h1>
 					</div>
 
 					<p className="text-sm text-[var(--ink-on-brand-muted)] max-w-[600px] mb-5">
-						Chọn vị trí và tướng đối thủ để tìm các phương án khắc chế tối ưu nhất theo từng mức ưu tiên sao.
+						{messages.counter.heroSubtitle}
 					</p>
 
 					<div
 						role="tablist"
-						aria-label="Chọn vị trí đường"
+						aria-label={messages.counter.laneTabsAria}
 						className="liquid-glass-nav inline-flex max-w-full items-center gap-1 p-1 rounded-full overflow-x-auto no-scrollbar"
 					>
 						{laneTabs.map((tab) => {
@@ -370,7 +462,7 @@ export function CounterExplorer({
 				<div className="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-3 mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
 					<div
 						role="tablist"
-						aria-label="Chế độ tra cứu khắc chế"
+						aria-label={messages.counter.modeTabsAria}
 						className="bg-[var(--surface-subtle)] p-1 rounded-lg grid grid-cols-3 sm:inline-flex items-center gap-1 w-full sm:w-auto"
 					>
 						<button
@@ -385,7 +477,7 @@ export function CounterExplorer({
 							}`}
 						>
 							<SwapIcon className="w-3.5 h-3.5 text-[var(--brand-ink)] shrink-0" />
-							<span>vs Đối thủ</span>
+							<span>{messages.counter.modeVs}</span>
 						</button>
 						<button
 							type="button"
@@ -399,7 +491,7 @@ export function CounterExplorer({
 							}`}
 						>
 							<StarIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" filled />
-							<span>Tướng bạn</span>
+							<span>{messages.counter.modeMy}</span>
 						</button>
 						<button
 							type="button"
@@ -413,7 +505,7 @@ export function CounterExplorer({
 							}`}
 						>
 							<GridIcon className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
-							<span>Tổng hợp</span>
+							<span>{messages.counter.modeSheet}</span>
 						</button>
 					</div>
 
@@ -444,10 +536,12 @@ export function CounterExplorer({
 								}}
 								placeholder={
 									mode === "my"
-										? "Tìm tướng (vd: murad, zata)..."
-										: "Tìm tướng (vd: florentino, murad)..."
+										? messages.counter.heroSearchMyPlaceholder
+										: mode === "sheet"
+											? messages.counter.sheetSearchPlaceholder
+											: messages.counter.heroSearchPlaceholder
 								}
-								aria-label="Tìm kiếm tướng khắc chế"
+								aria-label={messages.counter.heroSearchAria}
 								className="w-full h-9 pl-9 pr-8 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-default)] text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--brand-600)]"
 							/>
 							{search && (
@@ -457,7 +551,7 @@ export function CounterExplorer({
 										setSearch("");
 										setSearchActive(false);
 									}}
-									aria-label="Xóa từ khóa"
+									aria-label={messages.common.clearSearchAria}
 									className="w-6 h-6 rounded-md inline-flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
 								>
 									<CloseIcon className="w-3.5 h-3.5" />
@@ -473,12 +567,16 @@ export function CounterExplorer({
 							{copied ? (
 								<>
 									<CheckIcon className="w-3.5 h-3.5 text-[var(--brand-ink)]" />
-									<span className="text-[var(--brand-ink)]">Đã chép</span>
+									<span className="text-[var(--brand-ink)]">
+										{messages.counter.copiedShareLink}
+									</span>
 								</>
 							) : (
 								<>
 									<ShareIcon className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
-									<span className="hidden sm:inline">Chia sẻ kèo</span>
+									<span className="hidden sm:inline">
+										{messages.counter.copyShareLink}
+									</span>
 								</>
 							)}
 						</button>
@@ -488,23 +586,29 @@ export function CounterExplorer({
 				{allMatchups.length === 0 ? (
 					<div className="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[10px] p-8 text-center">
 						<p className="text-sm font-semibold text-[var(--ink-primary)] mb-1">
-							Chưa thể tải dữ liệu khắc chế từ hệ thống
+							{messages.counter.emptyDataTitle}
 						</p>
 						<p className="text-xs text-[var(--ink-secondary)]">
-							Vui lòng tải lại trang sau giây lát để đồng bộ dữ liệu mới nhất.
+							{messages.counter.emptyDataDesc}
 						</p>
 					</div>
 				) : (
 					<>
-						{/* Mode 1: vs Đối thủ */}
+						{/* Mode 1: vs Enemy */}
 						{mode === "vs" && (
 							<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 								<HeroSelectorGrid
-									title={`Chọn tướng đối thủ (${activeLaneMeta.label})`}
+									title={formatMessage(
+										messages.counter.selectEnemyTitleTemplate,
+										{ lane: activeLaneMeta.label }
+									)}
 									subtitle={activeLaneMeta.subtitle}
 									heroes={filteredTargetHeroes}
 									selectedSlug={activeTargetGroup?.target.slug}
-									emptyMessage={`Không tìm thấy tướng khớp "${search}" ở ${activeLaneMeta.label}.`}
+									emptyMessage={formatMessage(
+										messages.counter.emptySearchTemplate,
+										{ query: search, lane: activeLaneMeta.label }
+									)}
 									prioritizeOnMobile={prioritizeSelectorOnMobile}
 									onSelect={handleSelectHero}
 									onResetSearch={() => {
@@ -525,7 +629,7 @@ export function CounterExplorer({
 												<div className="flex items-center gap-3.5 min-w-0">
 													<img
 														src={activeTargetGroup.target.iconUrl}
-														alt={activeTargetGroup.target.name}
+														alt={activeTargetName}
 														width={64}
 														height={64}
 														className="w-16 h-16 rounded-xl object-cover bg-[var(--surface-subtle)] shrink-0"
@@ -533,24 +637,28 @@ export function CounterExplorer({
 													<div className="min-w-0">
 														<div className="flex flex-wrap items-center gap-2">
 															<h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
-																Khắc chế {activeTargetGroup.target.name}
+																{formatMessage(
+																	messages.counter.counterHeadingTemplate,
+																	{ name: activeTargetName }
+																)}
 															</h2>
 															{activeTargetGroup.matchups.map((m) => (
 																<span
 																	key={m.lane}
 																	className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)]"
 																>
-																	{LANE_LABELS[m.lane]}
+																	{messages.taxonomy.lanes[m.lane].label}
 																</span>
 															))}
 														</div>
 														<p className="text-xs sm:text-sm text-[var(--ink-secondary)] mt-0.5">
-															Vai trò: {activeTargetGroup.target.roleLabel} ·{" "}
-															{activeTargetGroup.matchups.reduce(
-																(sum, m) => sum + m.counters.length,
-																0
-															)}{" "}
-															phương án khắc chế ưu tiên bên dưới
+															{formatMessage(
+																messages.counter.roleAndPicksTemplate,
+																{
+																	role: activeTargetRole,
+																	count: activeTargetPickCount,
+																}
+															)}
 														</p>
 													</div>
 												</div>
@@ -558,7 +666,7 @@ export function CounterExplorer({
 													href={`/build/${activeTargetGroup.target.slug}`}
 													className="h-8 px-3 rounded-lg bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white text-xs font-semibold inline-flex items-center shrink-0 transition-colors"
 												>
-													Xem Build
+													{messages.counter.viewBuildLink}
 												</Link>
 											</div>
 
@@ -567,14 +675,50 @@ export function CounterExplorer({
 													<div key={matchup.lane} className="space-y-2.5">
 														{activeTargetGroup.matchups.length > 1 && (
 															<div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-secondary)]">
-																<span>Vị trí: {LANE_LABELS[matchup.lane]}</span>
+																<span>
+																	{formatMessage(
+																		messages.counter.lanePrefixLabel,
+																		{
+																			lane: messages.taxonomy.lanes[
+																				matchup.lane
+																			].label,
+																		}
+																	)}
+																</span>
 																<span className="tabular-nums text-[var(--ink-muted)]">
-																	{matchup.counters.length} lựa chọn
+																	{formatMessage(
+																		messages.counter.picksCountTemplate,
+																		{ count: matchup.counters.length }
+																	)}
 																</span>
 															</div>
 														)}
 														{matchup.counters.map((pick, index) => {
-															const meta = PRIORITY_META[pick.priority];
+															const meta = getPriorityMeta(
+																pick.priority,
+																messages
+															);
+															const pickName = resolveLocalizedName(
+																pick.hero.name,
+																pick.hero.i18n,
+																locale
+															);
+															const rawNote = pick.note?.trim() ?? "";
+															const translatedNote =
+																rawNote && pick.id
+																	? getField(
+																			"hero_counters",
+																			pick.id,
+																			"note",
+																			rawNote
+																		)
+																	: rawNote;
+															const hasTranslatedNote = Boolean(
+																locale !== "vi" &&
+																	rawNote &&
+																	translatedNote &&
+																	translatedNote !== rawNote
+															);
 															return (
 																<div
 																	key={`${matchup.lane}:${pick.hero.slug}`}
@@ -586,7 +730,7 @@ export function CounterExplorer({
 																		</span>
 																		<img
 																			src={pick.hero.iconUrl}
-																			alt={pick.hero.name}
+																			alt={pickName}
 																			width={52}
 																			height={52}
 																			className="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
@@ -594,16 +738,32 @@ export function CounterExplorer({
 																		<div className="min-w-0">
 																			<div className="flex flex-wrap items-center gap-2">
 																				<span className="text-sm sm:text-base font-bold text-[var(--ink-primary)] truncate">
-																					{pick.hero.name}
+																					{pickName}
 																				</span>
 																				<span
 																					className={`text-xs font-semibold px-2 py-0.5 rounded-full ${meta.badgeClass}`}
 																				>
 																					{meta.label}
 																				</span>
+																				{locale !== "vi" &&
+																					rawNote &&
+																					(isTranslating ? (
+																						<span className="px-1.5 py-0.5 rounded text-xs font-medium bg-[var(--surface-card)] text-[var(--ink-muted)]">
+																							{messages.common.autoTranslating}
+																						</span>
+																					) : (
+																						hasTranslatedNote && (
+																							<span className="px-1.5 py-0.5 rounded text-xs font-medium bg-[var(--surface-card)] text-[var(--ink-muted)]">
+																								{
+																									messages.common
+																										.autoTranslatedBadge
+																								}
+																							</span>
+																						)
+																					))}
 																			</div>
 																			<p className="text-xs text-[var(--ink-secondary)] mt-0.5 line-clamp-1">
-																				{pick.note ?? meta.desc}
+																				{translatedNote || meta.desc}
 																			</p>
 																		</div>
 																	</div>
@@ -615,14 +775,20 @@ export function CounterExplorer({
 																				href={`/build/${pick.hero.slug}`}
 																				className="text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--brand-ink)] hover:underline"
 																			>
-																				Xem Build
+																				{messages.counter.viewBuildLink}
 																			</Link>
 																			<button
 																				type="button"
-																				onClick={() => jumpToMyHero(pick.hero.slug)}
+																				onClick={() =>
+																					jumpToMyHero(pick.hero.slug)
+																				}
 																				className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer"
 																			>
-																				Xem kèo {pick.hero.name}
+																				{formatMessage(
+																					messages.counter
+																						.viewHeroMatchupTemplate,
+																					{ name: pickName }
+																				)}
 																			</button>
 																		</div>
 																	</div>
@@ -638,15 +804,21 @@ export function CounterExplorer({
 							</div>
 						)}
 
-						{/* Mode 2: Tướng của bạn (Reverse Lookup) */}
+						{/* Mode 2: Your Hero (Reverse Lookup) */}
 						{mode === "my" && (
 							<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 								<HeroSelectorGrid
-									title={`Chọn tướng bạn cầm (${activeLaneMeta.label})`}
-									subtitle="Xem các đối thủ mà tướng này khắc chế được"
+									title={formatMessage(
+										messages.counter.selectMyTitleTemplate,
+										{ lane: activeLaneMeta.label }
+									)}
+									subtitle={messages.counter.selectMySubtitle}
 									heroes={filteredReverse.map((entry) => entry.hero)}
 									selectedSlug={activeReverse?.hero.slug}
-									emptyMessage={`Không tìm thấy tướng khớp "${search}".`}
+									emptyMessage={formatMessage(
+										messages.counter.emptySearchTemplate,
+										{ query: search, lane: activeLaneMeta.label }
+									)}
 									prioritizeOnMobile={prioritizeSelectorOnMobile}
 									onSelect={handleSelectHero}
 									onResetSearch={() => {
@@ -667,7 +839,7 @@ export function CounterExplorer({
 												<div className="flex items-center gap-3.5 min-w-0">
 													<img
 														src={activeReverse.hero.iconUrl}
-														alt={activeReverse.hero.name}
+														alt={activeReverseName}
 														width={64}
 														height={64}
 														className="w-16 h-16 rounded-xl object-cover bg-[var(--surface-subtle)] shrink-0"
@@ -675,17 +847,30 @@ export function CounterExplorer({
 													<div className="min-w-0">
 														<div className="flex flex-wrap items-center gap-2">
 															<h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
-																{activeReverse.hero.name} khắc chế được
+																{formatMessage(
+																	messages.counter.myHeroBeatsTitleTemplate,
+																	{ name: activeReverseName }
+																)}
 															</h2>
 															<span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-ink)] tabular-nums">
-																{activeReverse.beats.length} kèo ·{" "}
-																{activeLane === "all"
-																	? "Tất cả đường"
-																	: LANE_LABELS[activeLane]}
+																{formatMessage(
+																	messages.counter.beatsCountTemplate,
+																	{
+																		count: activeReverse.beats.length,
+																		lane:
+																			activeLane === "all"
+																				? messages.counter.allLanesLabel
+																				: messages.taxonomy.lanes[activeLane]
+																						.label,
+																	}
+																)}
 															</span>
 														</div>
 														<p className="text-xs sm:text-sm text-[var(--ink-secondary)] mt-0.5">
-															Vai trò: {activeReverse.hero.roleLabel} · Chọn kèo bất kỳ để xem trọn phương án khắc chế
+															{formatMessage(
+																messages.counter.myHeroRoleHintTemplate,
+																{ role: activeReverseRole }
+															)}
 														</p>
 													</div>
 												</div>
@@ -693,13 +878,18 @@ export function CounterExplorer({
 													href={`/build/${activeReverse.hero.slug}`}
 													className="h-8 px-3 rounded-lg bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white text-xs font-semibold inline-flex items-center shrink-0 transition-colors"
 												>
-													Xem Build
+													{messages.counter.viewBuildLink}
 												</Link>
 											</div>
 
 											<div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 												{activeReverse.beats.map((item) => {
-													const meta = PRIORITY_META[item.priority];
+													const meta = getPriorityMeta(item.priority, messages);
+													const beatTargetName = resolveLocalizedName(
+														item.target.name,
+														item.target.i18n,
+														locale
+													);
 													return (
 														<button
 															key={`${item.lane}:${item.target.slug}`}
@@ -712,18 +902,21 @@ export function CounterExplorer({
 															<div className="flex items-center gap-3 min-w-0">
 																<img
 																	src={item.target.iconUrl}
-																	alt={item.target.name}
+																	alt={beatTargetName}
 																	width={44}
 																	height={44}
 																	className="w-11 h-11 rounded-lg object-cover bg-[var(--surface-card)] shrink-0"
 																/>
 																<div className="min-w-0">
 																	<div className="text-sm font-bold text-[var(--ink-primary)] truncate">
-																		{item.target.name}
+																		{beatTargetName}
 																	</div>
 																	<div className="text-xs text-[var(--ink-secondary)] truncate">
 																		{activeLane === "all"
-																			? `${getLaneShortLabel(item.lane)} · ${meta.label}`
+																			? `${getLaneShortLabel(
+																					item.lane,
+																					messages
+																				)} · ${meta.label}`
 																			: meta.label}
 																	</div>
 																</div>
@@ -738,8 +931,10 @@ export function CounterExplorer({
 												<div className="pt-4 border-t border-[var(--border-default)] space-y-3">
 													<div className="flex items-center justify-between gap-2">
 														<h3 className="text-xs font-bold text-[var(--ink-secondary)]">
-															Lưu ý: Khi bị đối phương nhắm tới{" "}
-															{activeReverse.hero.name}, hãy dè chừng
+															{formatMessage(
+																messages.counter.weaknessHeadingTemplate,
+																{ name: activeReverseName }
+															)}
 														</h3>
 														<button
 															type="button"
@@ -748,37 +943,44 @@ export function CounterExplorer({
 															}
 															className="text-xs font-semibold text-[var(--brand-ink)] hover:underline cursor-pointer shrink-0"
 														>
-															Mở kèo chi tiết
+															{messages.counter.openMatchupDetail}
 														</button>
 													</div>
 													{myHeroWeaknessesList.map((weakness) => (
 														<div key={weakness.lane} className="space-y-1.5">
 															{myHeroWeaknessesList.length > 1 && (
 																<div className="text-xs font-medium text-[var(--ink-muted)]">
-																	{LANE_LABELS[weakness.lane]}
+																	{messages.taxonomy.lanes[weakness.lane].label}
 																</div>
 															)}
 															<div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-																{weakness.counters.map((pick) => (
-																	<div
-																		key={`${weakness.lane}:${pick.hero.slug}`}
-																		className="p-2.5 rounded-lg bg-[var(--surface-subtle)] flex items-center gap-2.5"
-																	>
-																		<img
-																			src={pick.hero.iconUrl}
-																			alt={pick.hero.name}
-																			width={36}
-																			height={36}
-																			className="w-9 h-9 rounded-md object-cover shrink-0"
-																		/>
-																		<div className="min-w-0">
-																			<div className="text-xs font-bold text-[var(--ink-primary)] truncate">
-																				{pick.hero.name}
+																{weakness.counters.map((pick) => {
+																	const pickName = resolveLocalizedName(
+																		pick.hero.name,
+																		pick.hero.i18n,
+																		locale
+																	);
+																	return (
+																		<div
+																			key={`${weakness.lane}:${pick.hero.slug}`}
+																			className="p-2.5 rounded-lg bg-[var(--surface-subtle)] flex items-center gap-2.5"
+																		>
+																			<img
+																				src={pick.hero.iconUrl}
+																				alt={pickName}
+																				width={36}
+																				height={36}
+																				className="w-9 h-9 rounded-md object-cover shrink-0"
+																			/>
+																			<div className="min-w-0">
+																				<div className="text-xs font-bold text-[var(--ink-primary)] truncate">
+																					{pickName}
+																				</div>
+																				<PriorityStars priority={pick.priority} />
 																			</div>
-																			<PriorityStars priority={pick.priority} />
 																		</div>
-																	</div>
-																))}
+																	);
+																})}
 															</div>
 														</div>
 													))}
@@ -790,7 +992,7 @@ export function CounterExplorer({
 							</div>
 						)}
 
-						{/* Mode 3: Bảng tổng hợp */}
+						{/* Mode 3: Overview Sheet */}
 						{mode === "sheet" && (
 							<CounterSheetView
 								matchups={filteredSheetMatchups}
@@ -810,25 +1012,30 @@ export function CounterExplorer({
 				<div className="mt-5 px-4 py-3 rounded-[10px] bg-[var(--surface-card)] border border-[var(--border-default)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-secondary)]">
 					<div className="flex flex-wrap items-center gap-x-5 gap-y-2">
 						<span className="font-semibold text-[var(--ink-primary)]">
-							Mức độ ưu tiên:
+							{messages.counter.priorityLegendTitle}
 						</span>
 						<span className="inline-flex items-center gap-1.5">
 							<PriorityStars priority={3} />
-							<span>Khắc chế cứng</span>
+							<span>{messages.counter.priorityLabels["3"]}</span>
 						</span>
 						<span className="inline-flex items-center gap-1.5">
 							<PriorityStars priority={2} />
-							<span>Khắc chế tốt</span>
+							<span>{messages.counter.priorityLabels["2"]}</span>
 						</span>
 						<span className="inline-flex items-center gap-1.5">
 							<PriorityStars priority={1} />
-							<span>Tình huống / kỹ năng</span>
+							<span>{messages.counter.priorityLegend1}</span>
 						</span>
 					</div>
 					<span className="text-[var(--ink-muted)] tabular-nums">
-						{activeLaneMeta.label}:{" "}
-						{activeLane === "all" ? allUniqueTargetCount : laneMatchups.length}{" "}
-						tướng · {totalLaneSuggestions} gợi ý khắc chế
+						{formatMessage(messages.counter.footerStatsTemplate, {
+							lane: activeLaneMeta.label,
+							heroes:
+								activeLane === "all"
+									? allUniqueTargetCount
+									: laneMatchups.length,
+							suggestions: totalLaneSuggestions,
+						})}
 					</span>
 				</div>
 			</main>

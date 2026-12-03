@@ -17,7 +17,11 @@ import {
 	type RawHeroBuildRow,
 	resolveHeroBuilds,
 } from "@/lib/build-resolver";
-import { getSupabaseClient } from "@/lib/supabase";
+import {
+	getSupabaseClient,
+	sanitizeI18nCatalogMap,
+	selectWithI18nFallback,
+} from "@/lib/supabase";
 
 interface PortalData {
 	catalog: AovCatalog;
@@ -39,6 +43,7 @@ interface HeroRow {
 	slug: string;
 	role: string | null;
 	icon_path: string;
+	i18n?: unknown;
 }
 
 interface ItemRow {
@@ -48,6 +53,7 @@ interface ItemRow {
 	category: string | null;
 	price: number | null;
 	icon_path: string;
+	i18n?: unknown;
 }
 
 interface ArcanaRow {
@@ -58,6 +64,7 @@ interface ArcanaRow {
 	tier: number | null;
 	stats: { summary?: string } | null;
 	icon_path: string;
+	i18n?: unknown;
 }
 
 interface EnchantmentRow {
@@ -67,6 +74,7 @@ interface EnchantmentRow {
 	faction: string | null;
 	description: string | null;
 	icon_path: string;
+	i18n?: unknown;
 }
 
 interface SpellRow {
@@ -76,6 +84,7 @@ interface SpellRow {
 	cooldown: number | null;
 	description: string | null;
 	icon_path: string;
+	i18n?: unknown;
 }
 
 interface SiteAssetRow {
@@ -92,7 +101,14 @@ function buildCatalogLookupMaps(
 	const itemMap = new Map(
 		items.map((it) => [
 			it.slug,
-			{ slug: it.slug, name: it.name, sub: it.sub, iconUrl: it.image },
+			{
+				slug: it.slug,
+				name: it.name,
+				sub: it.sub,
+				iconUrl: it.image,
+				...(it.i18n ? { i18n: it.i18n } : {}),
+				...(it.price !== undefined ? { price: it.price } : {}),
+			},
 		])
 	);
 	const enchMap = new Map(
@@ -105,6 +121,7 @@ function buildCatalogLookupMaps(
 				factionLabel:
 					FACTION_LABELS[en.group ?? ""] ?? (en.group || "Phù hiệu"),
 				iconUrl: en.image,
+				...(en.i18n ? { i18n: en.i18n } : {}),
 			},
 		])
 	);
@@ -120,22 +137,27 @@ function buildCatalogLookupMaps(
 						: null,
 				tier: ar.tier ?? 3,
 				iconUrl: ar.image,
+				...(ar.i18n ? { i18n: ar.i18n } : {}),
 			},
 		])
 	);
 	const spellMap = new Map(
 		spellRows
 			.filter((sp) => Boolean(sp.icon_path))
-			.map((sp) => [
-				sp.slug,
-				{
-					slug: sp.slug,
-					name: sp.name,
-					cooldown: sp.cooldown,
-					description: sp.description,
-					iconUrl: buildR2Url(sp.icon_path),
-				},
-			])
+			.map((sp) => {
+				const i18n = sanitizeI18nCatalogMap(sp.i18n);
+				return [
+					sp.slug,
+					{
+						slug: sp.slug,
+						name: sp.name,
+						cooldown: sp.cooldown,
+						description: sp.description,
+						iconUrl: buildR2Url(sp.icon_path),
+						...(i18n ? { i18n } : {}),
+					},
+				];
+			})
 	);
 	return {
 		items: itemMap,
@@ -166,31 +188,61 @@ export async function loadAovPortalData(): Promise<PortalData> {
 			siteAssetsRes,
 			buildsRes,
 		] = await Promise.all([
-			supabase
-				.from("heroes")
-				.select("id, name, slug, role, icon_path")
-				.order("id", { ascending: true })
-				.limit(500),
-			supabase
-				.from("items")
-				.select("id, name, slug, category, price, icon_path")
-				.order("id", { ascending: true })
-				.limit(500),
-			supabase
-				.from("arcana")
-				.select("id, name, slug, color, tier, stats, icon_path")
-				.order("id", { ascending: true })
-				.limit(500),
-			supabase
-				.from("enchantments")
-				.select("id, name, slug, faction, description, icon_path")
-				.order("id", { ascending: true })
-				.limit(500),
-			supabase
-				.from("spells")
-				.select("id, name, slug, cooldown, description, icon_path")
-				.order("id", { ascending: true })
-				.limit(100),
+			selectWithI18nFallback<HeroRow>((includeI18n) =>
+				supabase
+					.from("heroes")
+					.select(
+						includeI18n
+							? "id, name, slug, role, icon_path, i18n"
+							: "id, name, slug, role, icon_path"
+					)
+					.order("id", { ascending: true })
+					.limit(500)
+			),
+			selectWithI18nFallback<ItemRow>((includeI18n) =>
+				supabase
+					.from("items")
+					.select(
+						includeI18n
+							? "id, name, slug, category, price, icon_path, i18n"
+							: "id, name, slug, category, price, icon_path"
+					)
+					.order("id", { ascending: true })
+					.limit(500)
+			),
+			selectWithI18nFallback<ArcanaRow>((includeI18n) =>
+				supabase
+					.from("arcana")
+					.select(
+						includeI18n
+							? "id, name, slug, color, tier, stats, icon_path, i18n"
+							: "id, name, slug, color, tier, stats, icon_path"
+					)
+					.order("id", { ascending: true })
+					.limit(500)
+			),
+			selectWithI18nFallback<EnchantmentRow>((includeI18n) =>
+				supabase
+					.from("enchantments")
+					.select(
+						includeI18n
+							? "id, name, slug, faction, description, icon_path, i18n"
+							: "id, name, slug, faction, description, icon_path"
+					)
+					.order("id", { ascending: true })
+					.limit(500)
+			),
+			selectWithI18nFallback<SpellRow>((includeI18n) =>
+				supabase
+					.from("spells")
+					.select(
+						includeI18n
+							? "id, name, slug, cooldown, description, icon_path, i18n"
+							: "id, name, slug, cooldown, description, icon_path"
+					)
+					.order("id", { ascending: true })
+					.limit(100)
+			),
 			supabase
 				.from("site_assets")
 				.select("key, icon_path")
@@ -202,10 +254,11 @@ export async function loadAovPortalData(): Promise<PortalData> {
 				.limit(1000),
 		]);
 
-		const heroes: AovEntry[] = ((heroesRes.data as HeroRow[] | null) ?? [])
+		const heroes: AovEntry[] = (heroesRes.data ?? [])
 			.filter((r) => Boolean(r.icon_path))
 			.map((row) => {
 				const group = (row.role ?? "").toLowerCase();
+				const i18n = sanitizeI18nCatalogMap(row.i18n);
 				return {
 					id: `${row.slug}-${row.id}`,
 					slug: row.slug,
@@ -214,15 +267,17 @@ export async function loadAovPortalData(): Promise<PortalData> {
 					sub: (group && ROLE_LABELS[group]) || "",
 					group: group || undefined,
 					image: buildR2Url(row.icon_path),
+					...(i18n ? { i18n } : {}),
 				};
 			});
 
-		const items: AovEntry[] = ((itemsRes.data as ItemRow[] | null) ?? [])
+		const items: AovEntry[] = (itemsRes.data ?? [])
 			.filter((r) => Boolean(r.icon_path))
 			.map((row) => {
 				const group = (row.category ?? "").toLowerCase();
 				const catLabel = group ? ITEM_CATEGORY_LABELS[group] ?? row.category : "";
 				const priceText = row.price && row.price > 0 ? `${row.price} vàng` : "";
+				const i18n = sanitizeI18nCatalogMap(row.i18n);
 				return {
 					id: `${row.slug}-${row.id}`,
 					slug: row.slug,
@@ -230,11 +285,13 @@ export async function loadAovPortalData(): Promise<PortalData> {
 					category: "items",
 					sub: [catLabel, priceText].filter(Boolean).join(" · "),
 					group: group || undefined,
+					price: row.price ?? null,
 					image: buildR2Url(row.icon_path),
+					...(i18n ? { i18n } : {}),
 				};
 			});
 
-		const arcana: AovEntry[] = ((arcanaRes.data as ArcanaRow[] | null) ?? [])
+		const arcana: AovEntry[] = (arcanaRes.data ?? [])
 			.filter((r) => Boolean(r.icon_path))
 			.map((row) => {
 				const group = (row.color ?? "").toLowerCase();
@@ -242,52 +299,67 @@ export async function loadAovPortalData(): Promise<PortalData> {
 				const tierLabel = row.tier ? `Bậc ${TIER_ROMAN[row.tier] ?? row.tier}` : "";
 				const summary =
 					typeof row.stats?.summary === "string" ? row.stats.summary.trim() : "";
+				const i18n = sanitizeI18nCatalogMap(row.i18n);
 				return {
 					id: `${row.slug}-${row.id}`,
+					dbId: String(row.id),
 					slug: row.slug,
 					name: row.name,
 					category: "arcana",
 					sub: summary || [colorLabel, tierLabel].filter(Boolean).join(" · "),
+					description: summary || null,
 					group: group || undefined,
 					tier: row.tier ?? undefined,
 					image: buildR2Url(row.icon_path),
+					...(i18n ? { i18n } : {}),
 				};
 			});
 
-		const enchantment: AovEntry[] = (
-			(enchantmentsRes.data as EnchantmentRow[] | null) ?? []
-		)
+		const enchantment: AovEntry[] = (enchantmentsRes.data ?? [])
 			.filter((r) => Boolean(r.icon_path))
 			.map((row) => {
 				const group = (row.faction ?? "").toLowerCase();
 				const factionLabel = group ? FACTION_LABELS[group] ?? row.faction : "";
-				const sub = row.description
-					? [factionLabel, row.description].filter(Boolean).join(" · ")
+				const rawDescription =
+					typeof row.description === "string" ? row.description.trim() : "";
+				const sub = rawDescription
+					? [factionLabel, rawDescription].filter(Boolean).join(" · ")
 					: factionLabel || "";
+				const i18n = sanitizeI18nCatalogMap(row.i18n);
 				return {
 					id: `${row.slug}-${row.id}`,
+					dbId: String(row.id),
 					slug: row.slug,
 					name: row.name,
 					category: "enchantment",
 					sub,
+					description: rawDescription || null,
 					group: group || undefined,
 					image: buildR2Url(row.icon_path),
+					...(i18n ? { i18n } : {}),
 				};
 			});
 
-		const spellRows = (spellsRes.data as SpellRow[] | null) ?? [];
+		const spellRows = spellsRes.data ?? [];
 		const spells: AovEntry[] = spellRows
 			.filter((r) => Boolean(r.icon_path))
 			.map((row) => {
 				const cooldownPrefix =
 					row.cooldown && row.cooldown > 0 ? `${row.cooldown} giây hồi chiêu: ` : "";
+				const rawDescription =
+					typeof row.description === "string" ? row.description.trim() : "";
+				const i18n = sanitizeI18nCatalogMap(row.i18n);
 				return {
 					id: `${row.slug}-${row.id}`,
+					dbId: String(row.id),
 					slug: row.slug,
 					name: row.name,
 					category: "spells",
-					sub: row.description ? `${cooldownPrefix}${row.description}` : "",
+					sub: rawDescription ? `${cooldownPrefix}${rawDescription}` : "",
+					cooldown: row.cooldown ?? null,
+					description: rawDescription || null,
 					image: buildR2Url(row.icon_path),
+					...(i18n ? { i18n } : {}),
 				};
 			});
 
