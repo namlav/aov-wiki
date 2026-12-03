@@ -357,15 +357,10 @@ export interface Messages {
 		copy: string;
 		copied: string;
 		loading: string;
-		noResults: string;
 		autoTranslatedBadge: string;
 		autoTranslating: string;
-		viewMore: string;
-		collapse: string;
 		goldUnit: string;
 		free: string;
-		secondsShort: string;
-		slotPrefix: string;
 		resetFilter: string;
 		clearSearchAria: string;
 		logoAlt: string;
@@ -399,7 +394,6 @@ export interface Messages {
 	};
 	footer: {
 		madeWith: string;
-		copyright: string;
 		linksAria: string;
 	};
 	updates: {
@@ -409,7 +403,6 @@ export interface Messages {
 		loading: string;
 		closeAria: string;
 		newBadge: string;
-		unreadAria: string;
 		defaultLinkLabel: string;
 		categories: {
 			build: string;
@@ -421,7 +414,6 @@ export interface Messages {
 		};
 	};
 	hero: {
-		gameTitle: string;
 		subtitle: string;
 		sectionAria: string;
 		searchFormAria: string;
@@ -433,38 +425,18 @@ export interface Messages {
 		suggestionsAria: string;
 		suggestionsEmptyTemplate: string;
 		shortcutsAria: string;
-		quickCounter: string;
-		quickBuilds: string;
-		statsTemplate: string;
-		pickHeroHint: string;
-		openBuildLabel: string;
-		openCounterLabel: string;
 	};
 	catalog: {
 		sectionTitle: string;
-		sectionSubtitle: string;
 		tablistAria: string;
-		searchLabel: string;
 		searchPlaceholder: string;
 		searchClearAria: string;
-		scopeAll: string;
 		showAllTemplate: string;
 		collapseLabel: string;
 		emptyState: string;
 		emptyStateHint: string;
-		countTemplate: string;
-		detailCategory: string;
-		detailGroup: string;
-		detailTier: string;
-		detailCooldown: string;
-		detailDescription: string;
-		detailNoDescription: string;
 		detailDefaultFallback: string;
 		detailCloseAria: string;
-		detailBuildsTitle: string;
-		detailBuildsEmpty: string;
-		detailViewFullBuilds: string;
-		detailViewCounter: string;
 	};
 	taxonomy: {
 		categories: {
@@ -531,17 +503,12 @@ export interface Messages {
 		music: {
 			title: string;
 			subtitle: string;
-			openChannel: string;
-			nowPlaying: string;
 		};
 		donate: {
 			subtitle: string;
 			qrAlt: string;
-			bankLabel: string;
-			accountLabel: string;
 			copyAccount: string;
 			copiedAccount: string;
-			thankYou: string;
 		};
 		contact: {
 			title: string;
@@ -550,18 +517,14 @@ export interface Messages {
 			namePlaceholder: string;
 			emailLabel: string;
 			emailPlaceholder: string;
-			messageLabel: string;
-			messagePlaceholder: string;
 			submitIdle: string;
 			submitSending: string;
 			successFallback: string;
 			errorInvalidName: string;
 			errorInvalidEmail: string;
-			errorTooLong: string;
 			errorNetwork: string;
 			errorGeneric: string;
 			errorRateLimit: string;
-			honeypotLabel: string;
 		};
 	};
 	builds: {
@@ -573,10 +536,8 @@ export interface Messages {
 		heroCountTemplate: string;
 		buildCountTemplate: string;
 		hasBuildBadge: string;
-		noBuildsBadge: string;
 		emptySearch: string;
 		heroPageTitleTemplate: string;
-		heroPageSubtitle: string;
 		heroPageSubtitleTemplate: string;
 		quickSwitchPlaceholder: string;
 		quickSwitchAria: string;
@@ -595,7 +556,6 @@ export interface Messages {
 		noHeroBuilds: string;
 		noHeroBuildsTitleTemplate: string;
 		noHeroBuildsDesc: string;
-		backToDirectory: string;
 		viewCounterLink: string;
 		counterSectionTitleTemplate: string;
 		counterSectionSubtitleTemplate: string;
@@ -615,8 +575,6 @@ export interface Messages {
 		spellTitle: string;
 		noSpell: string;
 		noteTitle: string;
-		allHeroesHeading: string;
-		tierSummary: string;
 		tabsAria: string;
 	};
 	counter: {
@@ -629,13 +587,10 @@ export interface Messages {
 		modeMy: string;
 		modeSheet: string;
 		laneAll: string;
-		laneFilterLabel: string;
 		heroSearchPlaceholder: string;
 		heroSearchMyPlaceholder: string;
 		heroSearchAria: string;
-		selectEnemyPrompt: string;
 		selectEnemyTitleTemplate: string;
-		selectMyPrompt: string;
 		selectMyTitleTemplate: string;
 		selectMySubtitle: string;
 		emptySearchTemplate: string;
@@ -645,15 +600,12 @@ export interface Messages {
 		roleAndPicksTemplate: string;
 		lanePrefixLabel: string;
 		picksCountTemplate: string;
-		counterPicksTitle: string;
-		enemyTargetsTitle: string;
 		myHeroBeatsTitleTemplate: string;
 		beatsCountTemplate: string;
 		allLanesLabel: string;
 		myHeroRoleHintTemplate: string;
 		weaknessHeadingTemplate: string;
 		openMatchupDetail: string;
-		noCounters: string;
 		priorityLabels: {
 			"1": string;
 			"2": string;
@@ -667,16 +619,12 @@ export interface Messages {
 		priorityStarsAriaTemplate: string;
 		priorityLegendTitle: string;
 		priorityLegend1: string;
-		noteLabel: string;
 		viewBuildLink: string;
 		viewHeroMatchupTemplate: string;
 		sheetAriaTemplate: string;
 		sheetEmptyTemplate: string;
 		sheetEnemyFallback: string;
 		sheetSearchPlaceholder: string;
-		sheetTargetCol: string;
-		sheetCountersCol: string;
-		sheetLaneCol: string;
 		copyShareLink: string;
 		copiedShareLink: string;
 		footerStatsTemplate: string;

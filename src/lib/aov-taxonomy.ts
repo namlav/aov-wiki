@@ -37,11 +37,6 @@ export interface BrandMedia {
 	donateQrUrl: string;
 }
 
-interface FilterOption {
-	value: string;
-	label: string;
-}
-
 const CDN_BASE = (
 	process.env.NEXT_PUBLIC_CDN_URL || "https://cdn.namlav.me"
 ).replace(/\/+$/, "");
@@ -59,14 +54,6 @@ export const CATEGORY_META: { id: AovCategory; label: string }[] = [
 	{ id: "enchantment", label: "Phù hiệu" },
 	{ id: "spells", label: "Phụ trợ" },
 ];
-
-export const CATEGORY_LABELS: Record<AovCategory, string> = {
-	heroes: "Tướng",
-	items: "Trang bị",
-	arcana: "Bảng ngọc",
-	enchantment: "Phù hiệu",
-	spells: "Phụ trợ",
-};
 
 export const ROLE_LABELS: Record<string, string> = {
 	warrior: "Đấu sĩ",
@@ -105,91 +92,12 @@ export const FACTION_LABELS: Record<string, string> = {
 	"vuc-hon-mang": "Vực hỗn mang",
 };
 
-function toFilterOptions(map: Record<string, string>): FilterOption[] {
-	return [
-		{ value: "all", label: "Tất cả" },
-		...Object.entries(map).map(([value, label]) => ({ value, label })),
-	];
-}
-
-export const CATEGORY_FILTERS: Partial<Record<AovCategory, FilterOption[]>> = {
-	heroes: toFilterOptions(ROLE_LABELS),
-	items: toFilterOptions(ITEM_CATEGORY_LABELS),
-	arcana: toFilterOptions(ARCANA_COLOR_LABELS),
-	enchantment: toFilterOptions(FACTION_LABELS),
-};
-
-export const ARCANA_TIERS: { value: number | "all"; label: string }[] = [
-	{ value: "all", label: "Mọi cấp" },
-	{ value: 1, label: "Cấp I" },
-	{ value: 2, label: "Cấp II" },
-	{ value: 3, label: "Cấp III" },
-];
-
-export function normalizeVietnamese(str: string): string {
-	return str
-		.replace(/đ/g, "d")
-		.replace(/Đ/g, "d")
-		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "")
-		.toLowerCase()
-		.trim();
-}
-
 export type AovLane = "top" | "jungle" | "mid" | "adc" | "support";
 
 export const LANE_IDS: AovLane[] = ["top", "jungle", "mid", "adc", "support"];
 
-interface LaneMeta {
-	id: AovLane;
-	label: string;
-	shortLabel: string;
-	subtitle: string;
-}
-
-export const LANE_META: LaneMeta[] = [
-	{
-		id: "top",
-		label: "Đường Tà Thần",
-		shortLabel: "Top",
-		subtitle: "Solo đấu sĩ / mở giao tranh cánh",
-	},
-	{
-		id: "jungle",
-		label: "Rừng",
-		shortLabel: "Rừng",
-		subtitle: "Sát thủ / kiểm soát mục tiêu lớn",
-	},
-	{
-		id: "mid",
-		label: "Đường Giữa",
-		shortLabel: "Mid",
-		subtitle: "Pháp sư dọn lính & đảo gank",
-	},
-	{
-		id: "adc",
-		label: "Xạ Thủ",
-		shortLabel: "Xạ thủ",
-		subtitle: "Chủ lực sát thương đường Rồng",
-	},
-	{
-		id: "support",
-		label: "Trợ Thủ",
-		shortLabel: "Trợ thủ",
-		subtitle: "Mở giao tranh & bảo kê chủ lực",
-	},
-];
-
-export const LANE_LABELS: Record<AovLane, string> = {
-	top: "Đường Tà Thần",
-	jungle: "Rừng",
-	mid: "Đường Giữa",
-	adc: "Xạ Thủ",
-	support: "Trợ Thủ",
-};
-
 export function isAovLane(value: string | null | undefined): value is AovLane {
-	return Boolean(value && value in LANE_LABELS);
+	return Boolean(value && LANE_IDS.includes(value as AovLane));
 }
 
 export interface HeroSummary {

@@ -7,35 +7,19 @@ import { LOCALE_OPTIONS, type Locale } from "@/lib/i18n";
 
 const MENU_ID = "lang-menu";
 
-interface MenuPosition {
-	top: number;
-	right: number;
-}
-
 export function LanguageSwitcher() {
 	const { locale, setLocale, messages, option } = useLocale();
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const menuRef = useRef<HTMLDivElement>(null);
 	const [isOpen, setIsOpen] = useState(false);
-	const [menuPosition, setMenuPosition] = useState<MenuPosition>({
-		top: 44,
-		right: 16,
-	});
 
 	const updateMenuPosition = useCallback(() => {
 		const trigger = triggerRef.current;
-		if (!trigger) return;
-		const rect = trigger.getBoundingClientRect();
-		const nextPos = {
-			top: Math.round(rect.bottom + 8),
-			right: Math.max(12, Math.round(window.innerWidth - rect.right)),
-		};
-		setMenuPosition(nextPos);
 		const menu = menuRef.current;
-		if (menu) {
-			menu.style.top = `${nextPos.top}px`;
-			menu.style.right = `${nextPos.right}px`;
-		}
+		if (!trigger || !menu) return;
+		const rect = trigger.getBoundingClientRect();
+		menu.style.top = `${Math.round(rect.bottom + 8)}px`;
+		menu.style.right = `${Math.max(12, Math.round(window.innerWidth - rect.right))}px`;
 	}, []);
 
 	useEffect(() => {
@@ -131,9 +115,6 @@ export function LanguageSwitcher() {
 		} else if (event.key === "End") {
 			event.preventDefault();
 			items[items.length - 1]?.focus();
-		} else if (event.key === "Escape") {
-			event.preventDefault();
-			closeMenu(true);
 		}
 	}
 
@@ -161,8 +142,7 @@ export function LanguageSwitcher() {
 				role="menu"
 				aria-label={messages.header.langMenuLabel}
 				onKeyDown={handleMenuKeyDown}
-				style={{ top: menuPosition.top, right: menuPosition.right }}
-				className="lang-popover fixed inset-auto m-0 w-48 p-1.5 rounded-[10px] border border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-popover)]"
+				className="lang-popover fixed inset-auto top-11 right-4 m-0 w-48 p-1.5 rounded-[10px] border border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--ink-primary)] shadow-[var(--shadow-popover)]"
 			>
 				{LOCALE_OPTIONS.map((item) => {
 					const isActive = item.code === locale;

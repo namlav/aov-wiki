@@ -7,9 +7,8 @@ import { vi } from "./messages/vi";
 import { zhTW } from "./messages/zh-tw";
 
 export * from "./core";
-export { en, es, ja, th, vi, zhTW };
 
-export const MESSAGES: Record<Locale, Messages> = {
+const MESSAGES: Record<Locale, Messages> = {
 	vi,
 	en,
 	th,

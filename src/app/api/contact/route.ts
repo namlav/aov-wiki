@@ -1,42 +1,9 @@
 import { NextResponse } from "next/server";
+import { createIpRateLimiter } from "@/lib/rate-limit";
 import { getSupabaseClient } from "@/lib/supabase";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT_MAX_REQUESTS = 5;
-const rateLimitStore = new Map<string, number[]>();
-
-function getClientIp(request: Request): string {
-	const cfIp = request.headers.get("cf-connecting-ip")?.trim();
-	if (cfIp) return cfIp;
-	const forwarded = request.headers.get("x-forwarded-for");
-	if (forwarded) {
-		const first = forwarded.split(",")[0]?.trim();
-		if (first) return first;
-	}
-	return "unknown";
-}
-
-function isRateLimited(ip: string, now: number): boolean {
-	const cutoff = now - RATE_LIMIT_WINDOW_MS;
-	for (const [key, timestamps] of rateLimitStore.entries()) {
-		const active = timestamps.filter((t) => t > cutoff);
-		if (active.length === 0) {
-			rateLimitStore.delete(key);
-		} else if (active.length !== timestamps.length) {
-			rateLimitStore.set(key, active);
-		}
-	}
-
-	const recent = (rateLimitStore.get(ip) ?? []).filter((t) => t > cutoff);
-	if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
-		rateLimitStore.set(ip, recent);
-		return true;
-	}
-	recent.push(now);
-	rateLimitStore.set(ip, recent);
-	return false;
-}
+const isRateLimited = createIpRateLimiter(10 * 60 * 1000, 5);
 
 export async function POST(request: Request) {
 	try {
@@ -55,8 +22,7 @@ export async function POST(request: Request) {
 			});
 		}
 
-		const clientIp = getClientIp(request);
-		if (isRateLimited(clientIp, Date.now())) {
+		if (isRateLimited(request)) {
 			return NextResponse.json(
 				{
 					ok: false,

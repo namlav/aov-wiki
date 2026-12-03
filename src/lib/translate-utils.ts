@@ -1,6 +1,6 @@
 import type { TargetLocale } from "./i18n/core";
 
-export const TRANSLATABLE_TABLES = [
+const TRANSLATABLE_TABLES = [
 	"hero_builds",
 	"hero_counters",
 	"site_updates",
@@ -11,7 +11,7 @@ export const TRANSLATABLE_TABLES = [
 
 export type TranslatableTable = (typeof TRANSLATABLE_TABLES)[number];
 
-export const TARGET_LOCALES: readonly TargetLocale[] = [
+const TARGET_LOCALES: readonly TargetLocale[] = [
 	"en",
 	"th",
 	"zh-TW",
@@ -20,7 +20,7 @@ export const TARGET_LOCALES: readonly TargetLocale[] = [
 ];
 
 export const MAX_TRANSLATE_REFS = 25;
-export const MAX_TRANSLATE_FIELD_CHARS = 2000;
+const MAX_TRANSLATE_FIELD_CHARS = 2000;
 
 const REF_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 

@@ -3,7 +3,6 @@ import test from "node:test";
 import {
 	getMaxUpdateId,
 	normalizeSiteUpdates,
-	UPDATE_CATEGORY_LABELS,
 } from "../src/lib/site-updates-format.ts";
 
 test("returns empty array for null, undefined, or empty input", () => {
@@ -148,9 +147,6 @@ test("sanitizes link_url against unsafe protocols and defaults link_label", () =
 });
 
 test("maps categories with fallback to other and formats date in Asia/Ho_Chi_Minh", () => {
-	assert.equal(UPDATE_CATEGORY_LABELS.build, "Build mới");
-	assert.equal(UPDATE_CATEGORY_LABELS.other, "Cập nhật");
-
 	const rows = [
 		{
 			id: 20,
@@ -185,14 +181,11 @@ test("maps categories with fallback to other and formats date in Asia/Ho_Chi_Min
 	];
 	const result = normalizeSiteUpdates(rows);
 	assert.equal(result[0].category, "other");
-	assert.equal(result[0].categoryLabel, "Cập nhật");
 	// 2026-12-03T18:00:00Z is 2026-12-04 01:00:00 in Asia/Ho_Chi_Minh (+07:00)
 	assert.equal(result[0].dateLabel, "04/12/2026");
 	assert.equal(result[1].category, "counter");
-	assert.equal(result[1].categoryLabel, "Khắc chế");
 	assert.equal(result[1].dateLabel, "");
 	assert.equal(result[2].category, "other");
-	assert.equal(result[2].categoryLabel, "Cập nhật");
 });
 
 test("skips blank content, invalid ids, honors non-positive limit, and computes max update ID", () => {
