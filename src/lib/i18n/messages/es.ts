@@ -244,6 +244,7 @@ export const es: Messages = {
 		counterSectionSubtitleTemplate:
 			"Consulta los mejores héroes para contrarrestar a {name} en cada carril.",
 		defaultBuildTitleTemplate: "Build #{index}",
+		recommendedTitle: "Recomendado",
 		itemsTitle: "Equipamiento recomendado",
 		itemsOrderTemplate: "Orden 1 → {count}",
 		enchantmentsTitle: "Encantamientos",

@@ -10,7 +10,7 @@ import {
 	validateTranslateRequest,
 } from "@/lib/translate-utils";
 
-const GEMINI_TIMEOUT_MS = 8000;
+const GEMINI_TIMEOUT_MS = 15000;
 const UUID_RE =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const INTEGER_ID_RE = /^[1-9]\d*$/;
@@ -67,11 +67,12 @@ function extractGeminiCandidateText(payload: unknown): string {
 	const candidates = (payload as { candidates?: unknown }).candidates;
 	if (!Array.isArray(candidates) || candidates.length === 0) return "";
 	const first = candidates[0] as {
-		content?: { parts?: Array<{ text?: unknown }> };
+		content?: { parts?: Array<{ text?: unknown; thought?: unknown }> };
 	};
 	const parts = first?.content?.parts;
 	if (!Array.isArray(parts)) return "";
 	return parts
+		.filter((part) => part?.thought !== true)
 		.map((part) => (typeof part?.text === "string" ? part.text : ""))
 		.join("")
 		.trim();
@@ -219,7 +220,8 @@ export async function POST(request: Request) {
 
 	if (misses.length > 0 && geminiApiKey) {
 		try {
-			const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash-lite";
+			const model =
+				process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 			const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 			const prompt = buildGeminiTranslationBatchPrompt(targetLang, misses);
 
@@ -239,7 +241,11 @@ export async function POST(request: Request) {
 				signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
 			});
 
-			if (geminiRes.ok) {
+			if (!geminiRes.ok) {
+				console.warn(
+					`[translate] Gemini HTTP ${geminiRes.status} for model "${model}"`
+				);
+			} else {
 				const geminiJson: unknown = await geminiRes.json();
 				const rawText = extractGeminiCandidateText(geminiJson);
 				const parsedMap = parseGeminiTranslationResult(
@@ -263,9 +269,14 @@ export async function POST(request: Request) {
 								translated_text,
 							})
 						);
-						await serviceSupabase
+						const { error: upsertError } = await serviceSupabase
 							.from("translation_cache")
 							.upsert(upsertRows, { onConflict: "source_hash,target_lang" });
+						if (upsertError) {
+							console.warn(
+								`[translate] cache upsert failed: ${upsertError.code ?? upsertError.message ?? "unknown"}`
+							);
+						}
 					}
 				}
 			}

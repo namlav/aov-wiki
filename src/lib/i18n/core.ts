@@ -560,6 +560,7 @@ export interface Messages {
 		counterSectionTitleTemplate: string;
 		counterSectionSubtitleTemplate: string;
 		defaultBuildTitleTemplate: string;
+		recommendedTitle: string;
 		itemsTitle: string;
 		itemsOrderTemplate: string;
 		enchantmentsTitle: string;

@@ -233,6 +233,7 @@ export const zhTW: Messages = {
 		counterSectionSubtitleTemplate:
 			"查看各分路對抗 {name} 時表現最佳的剋制英雄。",
 		defaultBuildTitleTemplate: "方案 #{index}",
+		recommendedTitle: "推薦方案",
 		itemsTitle: "推薦裝備",
 		itemsOrderTemplate: "出裝順序 1 → {count}",
 		enchantmentsTitle: "魔紋配置",

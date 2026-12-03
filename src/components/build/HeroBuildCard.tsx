@@ -92,6 +92,10 @@ function groupArcanaBranches(slots: BuildArcanaSlot[], messages: Messages) {
 
 const GENERIC_BUILD_TITLE_RE = /^build\s*#?\s*\d+$/i;
 
+function isRecommendedStockTitle(title: string): boolean {
+	return title.trim().toLowerCase() === "khuyên dùng";
+}
+
 export function HeroBuildCard({
 	hero,
 	builds,
@@ -115,7 +119,9 @@ export function HeroBuildCard({
 				if (!b.id) return false;
 				const trimmedTitle = b.title?.trim() ?? "";
 				const hasCustomTitle =
-					trimmedTitle.length > 0 && !GENERIC_BUILD_TITLE_RE.test(trimmedTitle);
+					trimmedTitle.length > 0 &&
+					!GENERIC_BUILD_TITLE_RE.test(trimmedTitle) &&
+					!isRecommendedStockTitle(trimmedTitle);
 				const hasNote = Boolean(b.note?.trim());
 				return hasCustomTitle || hasNote;
 			})
@@ -146,6 +152,9 @@ export function HeroBuildCard({
 			return formatMessage(messages.builds.defaultBuildTitleTemplate, {
 				index: idx + 1,
 			});
+		}
+		if (isRecommendedStockTitle(fallback)) {
+			return messages.builds.recommendedTitle;
 		}
 		return getField("hero_builds", build.id, "title", fallback);
 	};

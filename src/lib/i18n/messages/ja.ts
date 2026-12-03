@@ -235,6 +235,7 @@ export const ja: Messages = {
 		counterSectionSubtitleTemplate:
 			"各レーンで {name} に有利なカウンターヒーローを確認できます。",
 		defaultBuildTitleTemplate: "構成 #{index}",
+		recommendedTitle: "おすすめ",
 		itemsTitle: "おすすめ装備",
 		itemsOrderTemplate: "購入順 1 → {count}",
 		enchantmentsTitle: "エンチャント",
