@@ -12,11 +12,85 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-	title: "AOV WIKI",
-	description: "•Enjoy your life•",
+	metadataBase: new URL("https://namlav.me"),
+	title: {
+		default: "AOV WIKI (aovwiki) - Tra Cứu Liên Quân Mobile | Nam Lav",
+		template: "%s | AOV WIKI - Nam Lav",
+	},
+	description:
+		"AOV Wiki (aovwiki) by Nam Lav (namlav.me) - Bách khoa toàn thư tra cứu nhanh tướng, trang bị, bảng ngọc, phù hiệu và khắc chế tướng Liên Quân Mobile.",
+	keywords: [
+		"aovwiki",
+		"aov wiki",
+		"namlav",
+		"nam lav",
+		"namlav.me",
+		"bách khoa toàn thư liên quân",
+		"wiki liên quân",
+		"tra cứu liên quân mobile",
+		"tra cứu aov",
+		"tra cứu tướng liên quân",
+		"tra cứu trang bị liên quân",
+		"tra cứu bảng ngọc liên quân",
+		"tra cứu phù hiệu liên quân",
+		"tra cứu khắc chế liên quân",
+		"arena of valor wiki",
+		"arena of valor",
+		"arena of valor encyclopedia",
+	],
+	openGraph: {
+		title: "AOV Wiki - Tra Cứu Liên Quân Mobile | Nam Lav",
+		description:
+			"Tra cứu nhanh tướng, trang bị, bảng ngọc, phù hiệu và khắc chế Liên Quân Mobile tại AOV Wiki (namlav.me).",
+		url: "https://namlav.me",
+		siteName: "AOV Wiki - Nam Lav",
+		type: "website",
+	},
 };
 
 const FAVICON_URL = buildR2Url("logo/aovwiki-logo.gif");
+
+const jsonLd = {
+	"@context": "https://schema.org",
+	"@graph": [
+		{
+			"@type": "WebSite",
+			"@id": "https://namlav.me/#website",
+			url: "https://namlav.me",
+			name: "AOV Wiki",
+			alternateName: [
+				"aovwiki",
+				"AOV WIKI",
+				"Nam Lav",
+				"namlav",
+				"aov wiki",
+				"AOVWIKI",
+				"AoV Wiki",
+			],
+			description:
+				"Trang tra cứu nhanh Liên Quân Mobile (AoV) do Nam Lav phát triển.",
+			inLanguage: "vi",
+		},
+		{
+			"@type": "Person",
+			"@id": "https://namlav.me/#person",
+			name: "Nam Lav",
+			alternateName: ["namlav", "namlavofficial"],
+			url: "https://namlav.me",
+			sameAs: [
+				"https://www.youtube.com/@namlavofficial",
+				"https://open.spotify.com/artist/2xrnGJoN7xNSJE29UJLEGp",
+				"https://soundcloud.com/nam-lav-922215661",
+				"https://www.tiktok.com/@namlavofficial",
+				"https://github.com/namlav",
+				"https://www.facebook.com/namlavpage",
+				"https://zypage.com/namlav",
+				"https://www.paypal.me/namlav",
+				"https://x.com/namlavofficial",
+			],
+		},
+	],
+};
 
 export default function RootLayout({
 	children,
@@ -34,6 +108,10 @@ export default function RootLayout({
 				/>
 			</head>
 			<body className={`${beVietnamPro.variable} antialiased`}>
+				<script
+					type="application/ld+json"
+					dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+				/>
 				<LocaleProvider>{children}</LocaleProvider>
 			</body>
 		</html>
