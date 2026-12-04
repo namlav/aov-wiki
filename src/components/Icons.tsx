@@ -205,6 +205,12 @@ export function PlatformIcon({
 					<rect x="3.5" y="4" width="3.5" height="16" rx="1" />
 				</svg>
 			);
+		case "soundcloud":
+			return (
+				<svg viewBox="0 0 24 24" fill="currentColor" className={`${className} text-[#FF5500]`} aria-hidden="true">
+					<path d="M1.1 14.3a1 1 0 0 0-1.1 1v1.4a1 1 0 0 0 2 0v-1.4a1 1 0 0 0-.9-1Zm3-2.2a1 1 0 0 0-1 1v3.6a1 1 0 0 0 2 0v-3.6a1 1 0 0 0-1-1Zm3-1.4a1 1 0 0 0-1 1v5a1 1 0 0 0 2 0v-5a1 1 0 0 0-1-1Zm3-.7a1 1 0 0 0-1 1v5.7a1 1 0 0 0 2 0V11a1 1 0 0 0-1-1Zm8.4 1.6a4.5 4.5 0 0 0-.7.05A5.5 5.5 0 0 0 12 7.5a5.3 5.3 0 0 0-1 .1v9.1a1 1 0 0 0 1 1h7.5a3.5 3.5 0 0 0 0-7.1Z" />
+				</svg>
+			);
 	}
 }
 
