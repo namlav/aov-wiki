@@ -49,8 +49,7 @@ async function fetchBuildDirectoryRaw(): Promise<CachedBuildDirectory> {
 			roleLabel: h.sub || "Tướng",
 			iconUrl: h.image,
 			...(h.i18n ? { i18n: h.i18n } : {}),
-		}))
-		.sort((a, b) => a.name.localeCompare(b.name, "vi"));
+		}));
 
 	const counterLanesByHero: Record<
 		string,
