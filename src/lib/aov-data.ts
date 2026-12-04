@@ -263,13 +263,14 @@ export async function loadAovPortalData(): Promise<PortalData> {
 					id: `${row.slug}-${row.id}`,
 					slug: row.slug,
 					name: row.name,
-					category: "heroes",
+					category: "heroes" as const,
 					sub: (group && ROLE_LABELS[group]) || "",
 					group: group || undefined,
 					image: buildR2Url(row.icon_path),
 					...(i18n ? { i18n } : {}),
 				};
-			});
+			})
+			.sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 
 		const items: AovEntry[] = (itemsRes.data ?? [])
 			.filter((r) => Boolean(r.icon_path))

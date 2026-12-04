@@ -62,7 +62,9 @@ function groupMatchupsByTarget(matchups: LaneMatchup[]): TargetHeroGroup[] {
 			map.set(m.target.slug, { target: m.target, matchups: [m] });
 		}
 	}
-	return Array.from(map.values());
+	return Array.from(map.values()).sort((a, b) =>
+		a.target.name.localeCompare(b.target.name, "en", { sensitivity: "base" })
+	);
 }
 
 export function CounterExplorer({
