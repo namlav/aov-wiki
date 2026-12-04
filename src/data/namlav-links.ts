@@ -5,6 +5,7 @@ export type SocialPlatform =
 	| "spotify"
 	| "applemusic"
 	| "tidal"
+	| "soundcloud"
 	| "github"
 	| "zypage"
 	| "fanpage"
@@ -70,22 +71,34 @@ export const HERO_SHORTCUT_LINKS: CreatorLink[] = [
 		platform: "tiktok",
 	},
 	{
-		id: "x",
-		label: "X",
-		href: "https://www.twitter.com/namlavofficial",
-		platform: "x",
-	},
-	{
 		id: "paypal",
 		label: "PayPal",
 		href: "https://www.paypal.me/namlav",
 		platform: "paypal",
 	},
 	{
+		id: "applemusic",
+		label: "Apple Music",
+		href: "https://music.apple.com/us/artist/nam-lav/1860307261",
+		platform: "applemusic",
+	},
+	{
+		id: "soundcloud",
+		label: "SoundCloud",
+		href: "https://soundcloud.com/nam-lav-922215661",
+		platform: "soundcloud",
+	},
+	{
 		id: "patreon",
 		label: "Patreon",
 		href: "https://patreon.com/namlavofficial",
 		platform: "patreon",
+	},
+	{
+		id: "x",
+		label: "X",
+		href: "https://www.twitter.com/namlavofficial",
+		platform: "x",
 	},
 ];
 
@@ -108,4 +121,10 @@ export const MUSIC_LINKS: CreatorLink[] = [
 		href: "https://www.tidal.com/artist/70393714",
 		platform: "tidal",
 	},
+	{
+		id: "soundcloud-music",
+		label: "SoundCloud",
+		href: "https://soundcloud.com/nam-lav-922215661",
+		platform: "soundcloud",
+	}
 ];

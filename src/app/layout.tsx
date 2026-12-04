@@ -34,6 +34,7 @@ export const metadata: Metadata = {
 		"tra cứu bảng ngọc liên quân",
 		"tra cứu phù hiệu liên quân",
 		"tra cứu khắc chế liên quân",
+		"aov ưiki",
 		"arena of valor wiki",
 		"arena of valor",
 		"arena of valor encyclopedia",
@@ -57,7 +58,7 @@ const jsonLd = {
 			"@type": "WebSite",
 			"@id": "https://namlav.me/#website",
 			url: "https://namlav.me",
-			name: "AOV Wiki",
+			name: "AoV Wiki",
 			alternateName: [
 				"aovwiki",
 				"AOV WIKI",
@@ -66,6 +67,7 @@ const jsonLd = {
 				"aov wiki",
 				"AOVWIKI",
 				"AoV Wiki",
+				"aov ưiki",
 			],
 			description:
 				"Trang tra cứu nhanh Liên Quân Mobile (AoV) do Nam Lav phát triển.",
@@ -87,6 +89,7 @@ const jsonLd = {
 				"https://zypage.com/namlav",
 				"https://www.paypal.me/namlav",
 				"https://x.com/namlavofficial",
+				"https://music.apple.com/us/artist/nam-lav/1860307261",
 			],
 		},
 	],

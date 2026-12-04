@@ -20,7 +20,7 @@ export function MusicCard() {
 				{messages.sidebar.music.title}
 			</h2>
 
-			<div className="flex items-center gap-1.5 mb-3">
+			<div className="grid grid-cols-2 gap-1.5 mb-3">
 				{MUSIC_LINKS.map((item) => {
 					const isSpotify = item.platform === "spotify";
 					return (
@@ -31,10 +31,8 @@ export function MusicCard() {
 							rel="noopener noreferrer"
 							className={`h-9 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
 								isSpotify
-									? "bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white flex-1"
-									: item.platform === "applemusic"
-										? "border border-[var(--border-default)] bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)] text-[var(--ink-primary)] flex-[1.35]"
-										: "border border-[var(--border-default)] bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)] text-[var(--ink-primary)] flex-[0.85]"
+									? "bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white"
+									: "border border-[var(--border-default)] bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)] text-[var(--ink-primary)]"
 							}`}
 						>
 							<PlatformIcon
