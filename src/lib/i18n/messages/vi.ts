@@ -47,6 +47,9 @@ export const vi: Messages = {
 	footer: {
 		madeWith: "AOV WIKI được đóng góp bởi",
 		linksAria: "Liên kết danh mục AOV Wiki",
+		about: "Giới thiệu",
+		contact: "Liên hệ",
+		privacy: "Chính sách bảo mật",
 	},
 	updates: {
 		title: "Cập nhật mới nhất",

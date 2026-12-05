@@ -7,7 +7,7 @@ import { CATEGORY_META, type AovCategory } from "@/lib/aov-taxonomy";
 type AovSectionNavItem = "all" | "counter" | "builds" | AovCategory;
 
 interface AovSectionNavProps {
-	activeItem: AovSectionNavItem;
+	activeItem?: AovSectionNavItem;
 	onSelectAll?: () => void;
 	onSelectCategory?: (category: AovCategory) => void;
 	className?: string;

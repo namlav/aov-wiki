@@ -395,6 +395,9 @@ export interface Messages {
 	footer: {
 		madeWith: string;
 		linksAria: string;
+		about: string;
+		contact: string;
+		privacy: string;
 	};
 	updates: {
 		title: string;

@@ -47,6 +47,9 @@ export const ja: Messages = {
 	footer: {
 		madeWith: "AOV WIKI 運営・提供",
 		linksAria: "AOV Wiki カテゴリリンク",
+		about: "サイトについて",
+		contact: "お問い合わせ",
+		privacy: "プライバシーポリシー",
 	},
 	updates: {
 		title: "最新アップデート",

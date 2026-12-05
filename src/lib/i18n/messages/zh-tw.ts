@@ -47,6 +47,9 @@ export const zhTW: Messages = {
 	footer: {
 		madeWith: "AOV WIKI 由以下團隊貢獻",
 		linksAria: "AOV Wiki 分類連結",
+		about: "關於我們",
+		contact: "聯絡我們",
+		privacy: "隱私權政策",
 	},
 	updates: {
 		title: "最新更新",
