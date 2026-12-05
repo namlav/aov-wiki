@@ -47,6 +47,9 @@ export const en: Messages = {
 	footer: {
 		madeWith: "AOV WIKI is contributed by",
 		linksAria: "AOV Wiki section links",
+		about: "About",
+		contact: "Contact",
+		privacy: "Privacy Policy",
 	},
 	updates: {
 		title: "Latest Updates",

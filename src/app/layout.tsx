@@ -11,6 +11,8 @@ const beVietnamPro = Be_Vietnam_Pro({
 	display: "swap",
 });
 
+const ADSENSE_ID = process.env.NEXT_PUBLIC_ADSENSE_ID;
+
 export const metadata: Metadata = {
 	metadataBase: new URL("https://namlav.me"),
 	title: {
@@ -47,6 +49,11 @@ export const metadata: Metadata = {
 		siteName: "AOV Wiki - Nam Lav",
 		type: "website",
 	},
+	other: ADSENSE_ID
+		? {
+			"google-adsense-account": ADSENSE_ID,
+		}
+		: undefined,
 };
 
 const FAVICON_URL = buildR2Url("logo/aovwiki-logo.gif");
@@ -109,6 +116,9 @@ export default function RootLayout({
 						__html: `(function(){try{var t=localStorage.getItem('namlav-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}})();`,
 					}}
 				/>
+				{process.env.NODE_ENV === "production" && ADSENSE_ID && (
+					<script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_ID}`} crossOrigin="anonymous" />
+				)}
 			</head>
 			<body className={`${beVietnamPro.variable} antialiased`}>
 				<script

@@ -25,7 +25,7 @@ export function SiteFooter({ onSelectCategory }: SiteFooterProps) {
 
 				<nav
 					aria-label={messages.footer.linksAria}
-					className="flex flex-wrap items-center justify-center gap-4"
+					className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
 				>
 					<Link
 						href="/counter"
@@ -60,6 +60,30 @@ export function SiteFooter({ onSelectCategory }: SiteFooterProps) {
 							</Link>
 						);
 					})}
+					<span
+						aria-hidden="true"
+						className="hidden sm:inline text-[var(--border-strong)]"
+					>
+						|
+					</span>
+					<Link
+						href="/about"
+						className="hover:text-[var(--brand-600)] font-medium transition-colors"
+					>
+						{messages.footer.about}
+					</Link>
+					<Link
+						href="/contact"
+						className="hover:text-[var(--brand-600)] font-medium transition-colors"
+					>
+						{messages.footer.contact}
+					</Link>
+					<Link
+						href="/privacy-policy"
+						className="hover:text-[var(--brand-600)] font-medium transition-colors"
+					>
+						{messages.footer.privacy}
+					</Link>
 				</nav>
 			</div>
 		</footer>
